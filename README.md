@@ -15,7 +15,7 @@ When one Claude Code session starts others (side sessions in Claude Desktop, or 
 ## Quickstart
 
 ```bash
-git clone https://github.com/<you>/orchestra-live && cd orchestra-live
+git clone https://github.com/DG-Elom/orchestra-live && cd orchestra-live
 python3 orchestra.py --demo --open   # fictional sessions, nothing read from your disk
 python3 orchestra.py --open          # your own sessions
 ```
