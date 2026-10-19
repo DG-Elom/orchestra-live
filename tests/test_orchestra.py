@@ -1,4 +1,5 @@
 import base64
+import glob
 import re
 import http.client
 import json
@@ -8,6 +9,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import demo  # noqa: E402
@@ -252,6 +254,27 @@ class Archiving(unittest.TestCase):
             w.meta(a, isArchived=False)
             step(tr)
             self.assertEqual(tr.nodes[a]["state"], "idle")
+        finally:
+            w.cleanup()
+
+
+class NewestTranscriptTie(unittest.TestCase):
+    def test_equal_mtimes_pick_the_session_nobody_started(self):
+        # Linux file clocks are coarse: a root and its child written in the same tick share one mtime.
+        w = demo.World.temporary()
+        try:
+            root = w.new_session("Root", with_meta=False)
+            w.human(root, "go")
+            child = w.start(root, "Child job", "Brief for the child.", with_meta=False)
+            w.say(child, "Child is thinking.")
+            files = glob.glob(os.path.join(w.projects, "*", "*.jsonl"))
+            self.assertEqual(len(files), 2)
+            for f in files:
+                os.utime(f, ns=(1_800_000_000_000_000_000, 1_800_000_000_000_000_000))
+            want = w.sessions[root]["cli"] + ".jsonl"
+            real = glob.glob
+            with mock.patch.object(o.glob, "glob", lambda pat: sorted(real(pat), key=lambda f: f.endswith(want))):
+                self.assertTrue(o.newest_transcript(w.projects).endswith(want))
         finally:
             w.cleanup()
 

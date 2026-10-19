@@ -153,9 +153,40 @@ def pick_root(meta, query=None):
 
 
 def newest_transcript(projects, project=None):
-    pats = [os.path.join(projects, project if project else "*", "*.jsonl")]
-    files = [f for p in pats for f in glob.glob(p)]
-    return max(files, key=os.path.getmtime) if files else None
+    mtimes = {}
+    for f in glob.glob(os.path.join(projects, project if project else "*", "*.jsonl")):
+        try:
+            mtimes[f] = os.stat(f).st_mtime_ns
+        except OSError:
+            pass
+    if not mtimes:
+        return None
+    top = max(mtimes.values())
+    tied = [f for f, m in mtimes.items() if m == top]
+    # Coarse file clocks (Linux) give a root and its child the same mtime: prefer a session that no
+    # other session started, then the one that started first.
+    return min(tied, key=_start_key) if len(tied) > 1 else tied[0]
+
+
+def _start_key(path):
+    started_by_other, first_ts = False, "~"
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for line in fh.read(200_000).splitlines():
+                try:
+                    d = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(d, dict):
+                    continue
+                if first_ts == "~" and d.get("timestamp"):
+                    first_ts = d["timestamp"]
+                if d.get("type") == "user":
+                    started_by_other = text_of((d.get("message") or {}).get("content")).startswith("Background (from")
+                    break
+    except OSError:
+        pass
+    return (started_by_other, first_ts, path)
 
 
 # --------------------------------------------------------------------------- event hub
