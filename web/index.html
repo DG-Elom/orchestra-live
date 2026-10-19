@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="orchestra-token" content="__ORCHESTRA_TOKEN__">
+<title>Orchestra live</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#faf9f5;--card:#fff;--ink:#1f1e1b;--mute:#5f5e58;--line:#dedcd3;--user:#5f5e5a;--launch:#6c63d5;--msg:#b86e00;--report:#13805f;--work:#13805f;--wait:#b42318;--done:#185fa5;--focus:#6c63d5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1b19;--card:#262522;--ink:#ecebe6;--mute:#b0afa8;--line:#3a3935;--user:#b4b2a9;--launch:#a59ef0;--msg:#f0a640;--report:#3cc497;--work:#3cc497;--wait:#f97066;--done:#6fa8e0}}
+:root[data-theme="dark"]{--bg:#1c1b19;--card:#262522;--ink:#ecebe6;--mute:#b0afa8;--line:#3a3935;--user:#b4b2a9;--launch:#a59ef0;--msg:#f0a640;--report:#3cc497;--work:#3cc497;--wait:#f97066;--done:#6fa8e0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:17px;font-weight:650;margin:0}
+#live{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+#live i{width:8px;height:8px;border-radius:50%;background:#999}#live.on i{background:var(--work);animation:pulse 1.4s infinite}
+.stats{display:flex;gap:12px;font-size:12px;color:var(--mute)}.stats b{color:var(--ink);font-weight:650}
+.sp{flex:1}
+.btn{font:13px inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--launch)}.btn.accent{color:var(--launch);font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);height:calc(100vh - 51px)}
+@media (max-width:900px){main{grid-template-columns:1fr;height:auto}#graph{border-right:0;border-bottom:1px solid var(--line);max-height:60vh}}
+#graph{padding:8px;overflow:auto;border-right:1px solid var(--line)}
+svg{display:block;min-width:100%;height:auto}
+.nd rect{fill:var(--card);stroke:var(--line);stroke-width:1.2}.nd.sel rect{stroke:var(--ink);stroke-width:2}
+.nd text{fill:var(--ink)}.nd .sub{fill:var(--mute);font-size:15px}.nd .num{font-weight:700;font-size:18px}
+.nd{cursor:pointer}.nd:focus{outline:none}.nd:focus-visible rect{stroke:var(--focus);stroke-width:3}
+.nd.proposed rect{stroke-dasharray:5 4}.nd.flash rect{stroke:var(--msg);stroke-width:3}.nd.needs rect{stroke:var(--wait);stroke-width:2}
+.edge{stroke:var(--line);stroke-width:1.4;fill:none}
+.dot-working{fill:var(--work)}.dot-idle{fill:#a3a29b}.dot-needs{fill:var(--wait)}.dot-done{fill:var(--done)}.dot-proposed{fill:none;stroke:#a3a29b;stroke-width:2}
+.pulse{animation:pulse 1.4s infinite}@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.pulse,#live.on i{animation:none}.ev.new{animation:none}}
+#side{display:flex;flex-direction:column;min-height:0}
+#filters{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line)}
+#filters button{font:12px inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:3px 10px;cursor:pointer}
+#filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#feed{overflow:auto;padding:6px 14px 40px;flex:1;margin:0;list-style:none}
+.ev{border-left:3px solid var(--line);padding:6px 10px;margin:8px 0;background:var(--card);border-radius:0 6px 6px 0}
+.ev button.tg{all:unset;display:block;width:100%;cursor:pointer}.ev button.tg:focus-visible{outline:2px solid var(--focus)}
+.ev.new{animation:in .6s}@keyframes in{from{background:#fac77555}}
+.ev .h{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mute);flex-wrap:wrap}
+.ev .h b{color:var(--ink);font-weight:600}.ev .k{font-size:11px;padding:0 7px;border-radius:10px;color:#fff}
+.ev .t{white-space:pre-wrap;margin-top:3px;max-height:3.1em;overflow:hidden;overflow-wrap:anywhere}.ev.open .t{max-height:none}
+.k-user{background:#5f5e5a}.k-launch{background:#6c63d5}.k-message{background:#a35f00}.k-report{background:#13805f}.k-activity{background:#6b6a64}
+.ev.user{border-color:var(--user)}.ev.launch{border-color:var(--launch)}.ev.message{border-color:var(--msg)}.ev.report{border-color:var(--report)}.ev.activity{border-color:#a3a29b;opacity:.88}
+#decisions{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px;max-height:45vh;overflow:auto}
+#decisions:empty{display:none}#decisions h2{font-size:13px;margin:0;color:var(--wait);font-weight:650}
+.dc{background:var(--card);border:1.5px solid var(--wait);border-radius:8px;padding:8px 10px}
+.dc.sent{border-color:var(--launch);border-style:dashed}.dc .note{font-size:12px;color:var(--launch);margin-top:6px}.dc.gone{border-color:var(--work);opacity:0;transition:opacity 1.2s 1s}
+.dc .q{font-weight:600;margin:2px 0 6px}.dc .who{font-size:12px;color:var(--mute)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.dc button,#composer button{font:12px inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
+.dc button.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dc input,#composer input{flex:1;min-width:140px;font:13px inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#composer{display:flex;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line)}#composer:empty{display:none}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100vw - 32px)}#toast.on{opacity:1}
+#legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);padding:4px 12px 10px}
+#legend span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle;background:var(--c)}
+#empty{padding:40px;color:var(--mute);text-align:center}
+</style>
+<script src="/common.js"></script>
+</head>
+<body>
+<header><h1>Orchestra live</h1><span id="live" role="status"><i aria-hidden="true"></i><span data-i18n="connecting…">connecting…</span></span>
+<span class="sp"></span>
+<div class="stats"><span><b id="s-sess">0</b> <span data-i18n="sessions">sessions</span></span><span><b id="s-msg">0</b> <span data-i18n="messages">messages</span></span><span><b id="s-work">0</b> <span data-i18n="active">active</span></span></div>
+<button class="btn" data-theme-btn type="button">◐ auto</button>
+<a class="btn accent" href="/office"><span aria-hidden="true">🏢 </span><span data-i18n="3D office">3D office</span></a></header>
+<main>
+<section id="graph" aria-label="Session graph"><svg id="svg" viewBox="0 0 1000 560" role="group"><g id="edges"></g><g id="nodes"></g><g id="dots" aria-hidden="true"></g></svg>
+<div id="empty" hidden data-i18n="Waiting for a session…">Waiting for a session…</div>
+<div id="legend"><span style="--c:var(--user)" data-i18n="you">you</span><span style="--c:var(--launch)" data-i18n="launch">launch</span><span style="--c:var(--msg)" data-i18n="message">message</span><span style="--c:var(--report)" data-i18n="report">report</span>
+<span style="--c:transparent" id="legend-states"></span></div></section>
+<section id="side"><div id="decisions" aria-live="polite"></div><div id="filters" role="toolbar"></div><div id="composer"></div><ol id="feed" role="log" aria-live="polite" aria-relevant="additions"></ol></section>
+<div id="toast" role="status" aria-live="assertive"></div>
+</main>
+<script>
+const {t,M,res,label,stateOf,STATE_TXT,esc,fmt,ago,openSession,isSession}=O;
+const COL={user:"var(--user)",launch:"var(--launch)",message:"var(--msg)",report:"var(--report)"};
+const KIND={user:"user",launch:"launch",message:"message",report:"report",activity:"activity"};
+let filter=null,showAct=false,loaded=false;
+const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
+$("legend-states").textContent=`● ${t("working")} · ● ${t("needs you")} · ○ ${t("proposed")} · ${t("click = filter")}`;
+const POS={};
+function liveNodes(){return Object.values(M.N).filter(n=>!M.ALIAS[n.id])}
+function layout(){
+  const root=M.root,kids={};liveNodes().forEach(n=>{if(n.id!==root){const p=res(n.parent||root);(kids[p]=kids[p]||[]).push(n.id)}});
+  Object.values(kids).forEach(a=>a.sort((x,y)=>((M.N[x].kind==="subagent")-(M.N[y].kind==="subagent"))||(M.N[x].num||99)-(M.N[y].num||99)));
+  const leaves=(id,d=0)=>d>20?1:(kids[id]||[]).length?kids[id].reduce((s,k)=>s+leaves(k,d+1),0):1;
+  const total=Math.max(leaves(root),1),W=Math.max(1000,total*215),colW=W/total;let depth=1;
+  const place=(id,x0,d)=>{if(d>20)return;POS[id]={x:x0+leaves(id)*colW/2,y:170+d*170};depth=Math.max(depth,d);let x=x0;(kids[id]||[]).forEach(k=>{place(k,x,d+1);x+=leaves(k)*colW})};
+  if(root)place(root,0,0);POS.user={x:W/2,y:50};
+  $("svg").setAttribute("viewBox",`0 0 ${W} ${170+depth*170+70}`);$("svg").style.minWidth=Math.min(W,total*125)+"px";
+  return kids}
+function draw(){
+  const kids=layout(),E=$("edges"),G=$("nodes");E.innerHTML="";G.innerHTML="";$("empty").hidden=!!M.root;
+  const line=(a,b)=>{const A=POS[a],B=POS[b];if(!A||!B)return;const p=document.createElementNS(NS,"path"),ym=(A.y+B.y)/2;
+    p.setAttribute("d",`M${A.x} ${A.y+40} C${A.x} ${ym},${B.x} ${ym},${B.x} ${B.y-40}`);p.setAttribute("class","edge");E.appendChild(p)};
+  if(M.root)line("user",M.root);Object.entries(kids).forEach(([p,a])=>a.forEach(k=>line(p,k)));
+  const box=(id,title,sub,st,w)=>{const P=POS[id];if(!P)return;const g=document.createElementNS(NS,"g"),n=M.N[id]||{},bw=w||200;
+    g.setAttribute("class",`nd ${st}${filter===id?" sel":""}`);g.dataset.id=id;
+    g.setAttribute("tabindex","0");g.setAttribute("role","button");g.setAttribute("aria-pressed",filter===id?"true":"false");
+    g.setAttribute("aria-label",`${label(id,true)}: ${sub}`);
+    g.innerHTML=`<title>${esc(n.title||title)}</title><rect x="${P.x-bw/2}" y="${P.y-40}" width="${bw}" height="80" rx="${n.kind==="subagent"?30:10}"/>
+    <circle cx="${P.x-bw/2+16}" cy="${P.y-19}" r="6" class="dot-${st} ${st==="working"?"pulse":""}"/>
+    <text x="${P.x-bw/2+30}" y="${P.y-13}" class="num">${esc(title.slice(0,17))}</text>
+    <text x="${P.x-bw/2+12}" y="${P.y+9}" class="sub">${esc(sub.slice(0,22))}</text>
+    <text x="${P.x-bw/2+12}" y="${P.y+29}" class="sub" data-age="${esc(id)}"></text>`;
+    const act=()=>{filter=filter===id?null:id;renderFeed();draw()};
+    g.onclick=act;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();act()}};G.appendChild(g)};
+  box("user",t("You"),t("decides, approves"),"idle",170);
+  liveNodes().forEach(n=>{const st=stateOf(n.id);box(n.id,label(n.id),n.id===M.root?(n.title||t("this session")):(n.kind==="subagent"?(n.title||t("sub-agent")):t(STATE_TXT[st])),st)});
+  tick();const live=liveNodes().filter(n=>n.id!==M.root);$("s-sess").textContent=live.length;$("s-work").textContent=live.filter(n=>stateOf(n.id)==="working").length;
+  renderFilters();const g=$("graph");if(!g.dataset.centered&&M.root){g.dataset.centered=1;g.scrollLeft=(g.scrollWidth-g.clientWidth)/2}}
+function tick(){document.querySelectorAll("[data-age]").forEach(el=>{const p=M.PULSE[el.dataset.age];if(!p||!p.at){el.textContent="";return}
+  el.textContent=ago(Math.max(0,Date.now()/1000-p.at))+(p.tool?` · ${p.tool.replace(/^mcp__[^_]+__/,"").slice(0,10)}`:"")})}
+setInterval(tick,1000);setInterval(()=>{if(loaded)later()},10000);
+let fKey="";function renderFilters(){renderComposer();const nodes=liveNodes().sort((a,b)=>a.id===M.root?-1:b.id===M.root?1:(a.num||99)-(b.num||99));
+  const key=filter+"|"+showAct+"|"+nodes.map(n=>n.id+label(n.id)).join();if(key===fKey)return;fKey=key;
+  const F=$("filters");F.innerHTML="";const mk=(txt,on,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=txt;b.setAttribute("aria-pressed",on?"true":"false");b.onclick=fn;F.appendChild(b)};
+  mk(t("All"),!filter,()=>{filter=null;renderFeed();draw()});
+  nodes.forEach(n=>mk(label(n.id),filter===n.id,()=>{filter=filter===n.id?null:n.id;renderFeed();draw()}));
+  mk(showAct?t("Hide thinking"):t("Show thinking"),showAct,()=>{showAct=!showAct;renderFeed();fKey="";renderFilters()})}
+function evHtml(e,isNew){const from=e.kind==="activity"?e.node:e.from,to=e.to;
+  return `<li class="ev ${e.kind}${isNew?" new":""}"><button class="tg" type="button" aria-expanded="false"><div class="h"><span>${fmt(e.ts)}</span><span class="k k-${e.kind}">${t(KIND[e.kind])}</span><b>${esc(label(from))}</b>${to?` → <b>${esc(label(to))}</b>`:""}</div><div class="t">${esc(e.text)}</div></button></li>`}
+$("feed").addEventListener("click",ev=>{const b=ev.target.closest("button.tg");if(!b)return;const li=b.parentElement;li.classList.toggle("open");b.setAttribute("aria-expanded",li.classList.contains("open"))});
+function visible(e){if(e.kind==="activity"&&!showAct)return false;if(!filter)return true;return[e.from,e.to,e.node].map(x=>x&&res(x)).includes(filter)}
+function renderFeed(){$("feed").innerHTML=M.EV.filter(visible).slice(-300).reverse().map(e=>evHtml(e,false)).join("")}
+function fly(from,to,kind){from=res(from);to=res(to);if(O.reducedMotion())return flash(to);const A=POS[from],B=POS[to];if(!A||!B)return;
+  const c=document.createElementNS(NS,"circle");c.setAttribute("r",10);c.setAttribute("fill",COL[kind]||"var(--msg)");$("dots").appendChild(c);
+  const t0=performance.now(),D=1100;const step=now=>{const f=Math.min((now-t0)/D,1),e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2;
+    c.setAttribute("cx",A.x+(B.x-A.x)*e);c.setAttribute("cy",A.y+(B.y-A.y)*e-Math.sin(e*Math.PI)*60);if(f<1)requestAnimationFrame(step);else{c.remove();flash(to)}};requestAnimationFrame(step)}
+function flash(id){const g=document.querySelector(`.nd[data-id="${CSS.escape(id)}"]`);if(!g)return;g.classList.add("flash");setTimeout(()=>g.classList.remove("flash"),900)}
+let redraw=null;const later=()=>{clearTimeout(redraw);redraw=setTimeout(draw,120)};
+// ---- pending decisions: the buttons only copy the reply and open the session; the person sends it.
+const ASK={};let SENT={};try{SENT=JSON.parse(localStorage.getItem("orchestra-sent")||"{}")}catch(_){}
+const keyOf=a=>res(a.node)+"|"+a.ts;function saveSent(){try{localStorage.setItem("orchestra-sent",JSON.stringify(SENT))}catch(_){}}
+function toast(s){const T=$("toast");T.textContent=s;T.classList.add("on");clearTimeout(T._t);T._t=setTimeout(()=>T.classList.remove("on"),4200)}
+async function decide(id,text){text=(text||"").trim();if(!text){toast(t("Write your reply first"));return}
+  const a=ASK[id];if(a&&a.ask){SENT[keyOf(a)]=text;saveSent();renderDecisions()}
+  const r=await openSession(id,text);if(!r)toast(t("Server unreachable"));else if(r.opened)toast(`${t("Copied for")} ${label(id)}: ${t("paste, then Enter in the opened session")}`);else toast(t("Could not open the session"))}
+async function openOnly(id){const r=await openSession(id,"");toast(!r?t("Server unreachable"):r.opened?`${label(id)} ${t("opened in the app")}`:t("Could not open the session"))}
+function renderDecisions(){const D=$("decisions");const keep={};D.querySelectorAll("[data-in]").forEach(i=>keep[i.dataset.in]=i.value);
+  const items=Object.values(ASK).filter(a=>a.ask&&!a.done&&M.N[res(a.node)]);
+  if(!items.length){D.innerHTML="";return}
+  D.innerHTML=`<h2>${items.length} ${t(items.length>1?"decisions waiting":"decision waiting")}</h2>`+items.map(a=>{const id=res(a.node),sent=SENT[keyOf(a)],canOpen=isSession(id);
+    if(sent!==undefined)return `<div class="dc sent" data-k="${esc(keyOf(a))}"><div class="who">${esc(label(id))} · ${fmt(a.ts)}</div><div class="q">${esc(a.ask)}</div>
+    <div class="note">${t("Reply copied")}: “${esc(sent)}”. ${t("paste it (⌘V / Ctrl+V) and press Enter in the session; the card goes away once it arrives.")}</div>
+    <div class="row" style="margin-top:6px">${canOpen?`<button type="button" data-open="${id}">${t("Reopen session ↗")}</button>`:""}<button type="button" data-unsent="${esc(keyOf(a))}">${t("Change reply")}</button></div></div>`;
+    return `<div class="dc" data-k="${esc(keyOf(a))}"><div class="who">${esc(label(id))} · ${fmt(a.ts)}</div><div class="q">${esc(a.ask)}</div>
+    <div class="row">${a.actions.map((x,i)=>`<button type="button" class="${i?"":"p"}" data-id="${id}" data-t="${esc(x.text)}">${esc(x.label)}</button>`).join("")}
+    <input aria-label="${t("Other reply…")}" placeholder="${t("Other reply…")}" data-in="${id}"><button type="button" data-id="${id}" data-free="1">${t("Send")}</button>
+    ${canOpen?`<button type="button" data-open="${id}">${t("Open ↗")}</button>`:""}</div></div>`}).join("");
+  D.querySelectorAll("[data-in]").forEach(i=>{if(keep[i.dataset.in])i.value=keep[i.dataset.in]})}
+document.addEventListener("click",ev=>{const b=ev.target.closest("#decisions button,#composer button");if(!b)return;
+  if(b.dataset.unsent){delete SENT[b.dataset.unsent];saveSent();renderDecisions();return}
+  if(b.dataset.open){openOnly(b.dataset.open);return}
+  if(b.dataset.free||b.dataset.cmp){const inp=b.dataset.cmp?$("cmp-in"):document.querySelector(`[data-in="${CSS.escape(b.dataset.id)}"]`);decide(b.dataset.id,inp&&inp.value);return}
+  if(b.dataset.t!==undefined&&b.dataset.id)decide(b.dataset.id,b.dataset.t)});
+document.addEventListener("keydown",ev=>{const el=ev.target;if(ev.key==="Enter"&&el.dataset&&(el.dataset.in||el.id==="cmp-in"))decide(el.dataset.in||filter,el.value)});
+let cmpFor;function renderComposer(){const C=$("composer");if(cmpFor===filter)return;cmpFor=filter;if(!filter||!isSession(filter)){C.innerHTML="";return}
+  C.innerHTML=`<input id="cmp-in" aria-label="${t("Instruction for")} ${esc(label(filter))}" placeholder="${t("Instruction for")} ${esc(label(filter))}…"><button type="button" data-id="${filter}" data-cmp="1">${t("Send")}</button><button type="button" data-open="${filter}">${t("Open ↗")}</button>`}
+function handle(e){
+  if(e.kind==="node"||e.kind==="alias"||e.kind==="hello"){later();return}
+  if(e.kind==="pulse")return;
+  if(e.kind==="ask"){ASK[res(e.node)]=e;if(loaded)renderDecisions();return}
+  if(e.kind==="user"){const a=ASK[res(e.to)];if(a&&!a.done&&(a.ts||"")<(e.ts||"")){a.done=true;delete SENT[keyOf(a)];saveSent();
+    if(loaded){const c=document.querySelector(`.dc[data-k="${CSS.escape(keyOf(a))}"]`);if(c){c.classList.add("gone");c.querySelector(".q").insertAdjacentHTML("afterend",`<div class="note" style="color:var(--work)">${t("Reply received by the session")}</div>`);setTimeout(renderDecisions,2300)}else renderDecisions()}}}
+  if(e.kind==="report"){const a=ASK[res(e.from)];if(a&&!a.done&&a.guess)a.done=true}
+  if(!KIND[e.kind])return;
+  M.EV.push(e);if(e.kind!=="activity")$("s-msg").textContent=M.EV.filter(x=>x.kind!=="activity").length;
+  if(loaded){if(visible(e))$("feed").insertAdjacentHTML("afterbegin",evHtml(e,true));if(e.kind!=="activity"){later();setTimeout(()=>fly(e.from,e.to,e.kind),150)}}}
+O.connect({event:handle,status:on=>{$("live").className=on?"on":"";$("live").lastChild.textContent=t(on?"live":"reconnecting…")}});
+setTimeout(()=>{loaded=true;renderFeed();draw();renderDecisions()},1200);
+</script>
+</body>
+</html>

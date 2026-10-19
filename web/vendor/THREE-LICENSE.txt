@@ -1,0 +1,2 @@
+three.js r128, MIT License, Copyright 2010-2021 three.js authors. https://github.com/mrdoob/three.js/blob/r128/LICENSE
+SHA-256 9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2 (from cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js)

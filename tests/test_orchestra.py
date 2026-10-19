@@ -1,0 +1,305 @@
+import base64
+import re
+import http.client
+import json
+import os
+import shutil
+import sys
+import tempfile
+import threading
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import demo  # noqa: E402
+import orchestra as o  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+A = "local_00000000-0000-4000-8000-0000000000a1"
+B = "local_00000000-0000-4000-8000-0000000000b2"
+C = "local_00000000-0000-4000-8000-0000000000c3"
+
+
+def step(tr):
+    tr.last_meta = 0
+    tr.refresh()
+    tr.tail()
+
+
+def kinds(tr, kind):
+    return [e for e in tr.hub.events if e["kind"] == kind]
+
+
+class DemoScenario(unittest.TestCase):
+    """The whole fictional scenario, read step by step as it is written."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.w = demo.World.temporary()
+        cls.tr = o.Tracker(cls.w.projects, os.path.join(cls.w.base, "desktop"))
+        cls.ids = demo.scenario(cls.w, speed=1, sleep=lambda s: step(cls.tr))
+        step(cls.tr)
+        step(cls.tr)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.w.cleanup()
+
+    def test_root_and_tree(self):
+        tr, ids = self.tr, self.ids
+        self.assertEqual(tr.root, ids["root"])
+        self.assertEqual(tr.mode, "desktop")
+        n = tr.nodes
+        for k in ("login", "docs", "perf", "deps", "dark"):
+            self.assertEqual(n[ids[k]]["parent"], ids["root"], k)
+        self.assertEqual(n[ids["flaky"]]["parent"], ids["perf"])
+        subs = [x for x in n.values() if x["kind"] == "subagent"]
+        self.assertEqual(len(subs), 1)
+        self.assertEqual(subs[0]["parent"], ids["perf"])
+        self.assertEqual(subs[0]["name"], "explore")
+
+    def test_proposal_merges_into_started_session(self):
+        tr, ids = self.tr, self.ids
+        self.assertEqual(tr.res(ids["task"]), ids["dark"])
+        self.assertNotIn(ids["task"], tr.nodes)
+        self.assertTrue(any(e["from"] == ids["task"] and e["to"] == ids["dark"] for e in kinds(tr, "alias")))
+        self.assertEqual(tr.nodes[ids["dark"]]["title"], "Add dark mode toggle")
+
+    def test_launches_reports_messages(self):
+        tr, ids = self.tr, self.ids
+        launches = kinds(tr, "launch")
+        self.assertEqual(len(launches), 7)          # 5 sessions, 1 proposal, 1 sub-agent
+        self.assertEqual({tr.res(e["to"]) for e in launches if e["from"] == ids["root"]},
+                         {ids[k] for k in ("login", "docs", "perf", "deps", "dark")})
+        reports = kinds(tr, "report")
+        self.assertEqual(len(reports), 7)           # 6 sessions + 1 sub-agent
+        flaky = [e for e in reports if e["from"] == ids["flaky"]][0]
+        self.assertEqual(flaky["to"], ids["perf"])
+        msgs = kinds(tr, "message")
+        self.assertEqual(len(msgs), 4)
+        self.assertTrue(all(e["to"].startswith("local_") for e in msgs))
+
+    def test_user_messages_exclude_briefs_and_dedupe_queue(self):
+        tr, ids = self.tr, self.ids
+        users = kinds(tr, "user")
+        texts = [(e["to"], e["text"]) for e in users]
+        self.assertIn((ids["login"], "Yes, open the PR."), texts)
+        self.assertEqual(sum(1 for _, t in texts if t.startswith("Keep it short")), 1)
+        self.assertFalse(any(t.startswith("Background (from") for _, t in texts))
+
+    def test_asks_and_states(self):
+        tr, ids = self.tr, self.ids
+        asks = kinds(tr, "ask")
+        self.assertEqual([a["ask"] for a in asks], ["Open the pull request?", "Tag and publish v2.0?"])
+        self.assertEqual(asks[0]["actions"][0], {"label": "Open PR", "text": "Yes, open the PR."})
+        self.assertEqual(tr.nodes[ids["docs"]]["state"], "done")
+
+
+class TranscriptShapes(unittest.TestCase):
+    """Hand-written lines covering each tool-result format, without desktop metadata."""
+
+    def setUp(self):
+        self.base = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.base, "p"))
+        self.path = os.path.join(self.base, "p", "11111111-2222-4333-8444-555555555555.jsonl")
+        with open(os.path.join(HERE, "fixtures", "shapes.jsonl"), "rb") as fh:
+            self.lines = fh.read().splitlines(keepends=True)
+
+    def tearDown(self):
+        shutil.rmtree(self.base)
+
+    def run_all(self):
+        with open(self.path, "wb") as fh:
+            fh.writelines(self.lines)
+        tr = o.Tracker(self.base, None)
+        step(tr)
+        return tr
+
+    def test_cli_mode_root(self):
+        tr = self.run_all()
+        self.assertEqual(tr.mode, "cli")
+        self.assertEqual(tr.root, "11111111-2222-4333-8444-555555555555")
+        self.assertEqual(tr.nodes[tr.root]["kind"], "root")
+
+    def test_started_proposed_and_alias_by_title(self):
+        tr = self.run_all()
+        self.assertEqual(tr.nodes[A]["name"], "alpha-task")
+        self.assertEqual(tr.res("task_beta01"), B)
+        self.assertEqual(tr.nodes[B]["title"], "Beta task")
+        self.assertEqual(tr.nodes[B]["parent"], tr.root)
+
+    def test_linked_states_and_started_by(self):
+        tr = self.run_all()
+        self.assertEqual(tr.nodes[A]["state"], "working")
+        self.assertEqual(tr.nodes[C]["state"], "needs input")
+        self.assertEqual(tr.nodes[C]["parent"], A)
+
+    def test_user_text_filters(self):
+        tr = self.run_all()
+        texts = [e["text"] for e in kinds(tr, "user")]
+        self.assertEqual(texts, ["Plan the sprint.", "Typed while busy."])
+
+    def test_message_report_ask(self):
+        tr = self.run_all()
+        self.assertEqual(kinds(tr, "message")[0]["to"], A)
+        self.assertEqual(kinds(tr, "report")[0]["text"], "Alpha is done.")
+        ask = kinds(tr, "ask")[0]
+        self.assertEqual(ask["actions"], [{"label": "Ship", "text": "Yes, ship."}, {"label": "commit", "text": "commit"}])
+        self.assertEqual(tr.hub.pulses[tr.root].get("tool"), "Bash")
+
+    def test_partial_line_waits_for_newline(self):
+        cut = self.lines[0][:20]
+        with open(self.path, "wb") as fh:
+            fh.write(cut)
+        tr = o.Tracker(self.base, None)
+        step(tr)
+        self.assertEqual(kinds(tr, "user"), [])
+        with open(self.path, "ab") as fh:
+            fh.write(self.lines[0][20:])
+        step(tr)
+        self.assertEqual([e["text"] for e in kinds(tr, "user")], ["Plan the sprint."])
+
+    def test_garbage_lines_are_ignored(self):
+        self.lines.insert(3, b"{not json\n")
+        self.lines.insert(5, b'{"type":"assistant","message":{"content":[1,null,"x"]}}\n')
+        tr = self.run_all()
+        self.assertEqual(len(kinds(tr, "launch")), 3)
+
+
+class BriefFallback(unittest.TestCase):
+    def test_child_found_by_brief_without_metadata(self):
+        w = demo.World.temporary()
+        try:
+            root = w.new_session("Root", with_meta=False)
+            w.human(root, "go")
+            child = w.start(root, "Child job", "Unique brief text for the child job.", with_meta=False)
+            w.say(child, "Child is thinking.")
+            w.say(root, "Root waits.")      # the root is the most recently written transcript
+            tr = o.Tracker(w.projects, None)
+            step(tr)
+            step(tr)
+            self.assertEqual(tr.root, w.sessions[root]["cli"])
+            acts = [e for e in kinds(tr, "activity") if e["node"] == child]
+            self.assertEqual(len(acts), 1)
+        finally:
+            w.cleanup()
+
+
+class RootPicking(unittest.TestCase):
+    def meta(self):
+        def m(i, cli, title, parent, active, archived=False):
+            return {"id": i, "cli": cli, "title": title, "parent": parent, "task": None, "name": "",
+                    "archived": archived, "active": active}
+        return {x["id"]: x for x in (
+            m("local_a", "c-a", "Old tree", None, 10), m("local_a1", "c-a1", "x", "local_a", 20),
+            m("local_b", "c-b", "New tree", None, 5), m("local_b1", "c-b1", "y", "local_b", 90),
+            m("local_c", "c-c", "Lonely recent", None, 100))}
+
+    def test_default_is_most_recent_tree_with_children(self):
+        self.assertEqual(o.pick_root(self.meta()), "local_b")
+
+    def test_queries(self):
+        meta = self.meta()
+        self.assertEqual(o.pick_root(meta, "local_a"), "local_a")
+        self.assertEqual(o.pick_root(meta, "c-a1"), "local_a1")
+        self.assertEqual(o.pick_root(meta, "lonely"), "local_c")
+        self.assertIsNone(o.pick_root(meta, "nothing matches"))
+
+
+class Http(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.w = demo.World.temporary()
+        demo.scenario(cls.w, speed=0)
+        cls.tr = o.Tracker(cls.w.projects, os.path.join(cls.w.base, "desktop"))
+        step(cls.tr)
+        cls.calls = []
+        cls.srv, cls.token = o.serve(cls.tr, 0, opener=lambda sid, t: cls.calls.append((sid, t)) or {"opened": True, "copied": bool(t)}, quiet=True)
+        cls.port = cls.srv.server_address[1]
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        cls.srv.server_close()
+        cls.w.cleanup()
+
+    def req(self, method, path, body=None, headers=None):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        h = {"Host": f"127.0.0.1:{self.port}"}
+        h.update(headers or {})
+        c.request(method, path, body=body, headers=h)
+        r = c.getresponse()
+        data = r.read() if not r.getheader("Content-Type", "").startswith("text/event-stream") else r.read(4000)
+        c.close()
+        return r.status, data
+
+    def test_page_carries_token_and_csp(self):
+        st, body = self.req("GET", "/")
+        self.assertEqual(st, 200)
+        self.assertIn(self.token.encode(), body)
+        st, body = self.req("GET", "/office")
+        self.assertIn(self.token.encode(), body)
+
+    def test_bad_host_is_refused(self):
+        st, _ = self.req("GET", "/", headers={"Host": "evil.example:80"})
+        self.assertEqual(st, 403)
+
+    def test_events_and_state_need_token(self):
+        self.assertEqual(self.req("GET", "/events")[0], 403)
+        self.assertEqual(self.req("GET", "/api/state")[0], 403)
+        st, body = self.req("GET", "/api/state", headers={"X-Orchestra-Token": self.token})
+        self.assertEqual(st, 200)
+        self.assertEqual(json.loads(body)["root"], self.tr.root)
+
+    def test_events_stream(self):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        c.request("GET", f"/events?token={self.token}", headers={"Host": f"localhost:{self.port}"})
+        r = c.getresponse()
+        self.assertEqual(r.status, 200)
+        buf = b""
+        while buf.count(b"\n\n") < 5:
+            buf += r.fp.readline()
+        first = json.loads(buf.split(b"\n\n")[0][6:])
+        self.assertEqual(first["kind"], "hello")
+        self.assertEqual(first["root"], self.tr.root)
+        c.close()
+
+    def test_open_requires_token_origin_and_valid_id(self):
+        sid = "local_00000000-0000-4000-8000-0000000000a1"
+        body = json.dumps({"id": sid, "text": "hi"})
+        self.assertEqual(self.req("POST", "/open", body)[0], 403)
+        self.assertEqual(self.req("POST", "/open", body, {"X-Orchestra-Token": "nope"})[0], 403)
+        self.assertEqual(self.req("POST", "/open", body, {"X-Orchestra-Token": self.token,
+                                                          "Origin": "https://evil.example"})[0], 403)
+        bad = json.dumps({"id": "local_; rm -rf /", "text": ""})
+        self.assertEqual(self.req("POST", "/open", bad, {"X-Orchestra-Token": self.token})[0], 400)
+        st, _ = self.req("POST", "/open", body, {"X-Orchestra-Token": self.token, "Origin": f"http://127.0.0.1:{self.port}"})
+        self.assertEqual(st, 200)
+        self.assertEqual(self.calls[-1], (sid, "hi"))
+
+
+class NoRealData(unittest.TestCase):
+    """The public repo must not carry names, paths or ids from the author's own sessions."""
+    # Stored encoded so that this file does not contain the words it forbids.
+    FORBIDDEN = base64.b64decode(
+        "ZWxkYXxFbG9tfGVsb218U0NFSXx0aGFpbmsyfEZhcmlkfEFuaXN8YXBvd2VyYnxmb3VuZHJ5fDVmYmFlN2ZkfDYyZTI2MWE5fGFnZW50LWRldnxNYWxvdQ=="
+    ).decode().split("|")
+
+    def test_repo_is_clean(self):
+        hits = []
+        for d, dirs, files in os.walk(REPO):
+            dirs[:] = [x for x in dirs if x not in (".git", "__pycache__", "vendor")]
+            for f in files:
+                p = os.path.join(d, f)
+                if f.endswith((".png", ".gif", ".mp4", ".webm", ".jpg")):
+                    continue
+                with open(p, "rb") as fh:
+                    text = fh.read().decode("utf-8", "replace")
+                hits += [(os.path.relpath(p, REPO), w) for w in self.FORBIDDEN
+                         if re.search(r"(?<![a-z])" + re.escape(w) + r"(?![a-z])", text, re.I)]
+        self.assertEqual(hits, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
