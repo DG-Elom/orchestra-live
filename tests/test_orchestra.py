@@ -356,6 +356,8 @@ class NoRealData(unittest.TestCase):
     FORBIDDEN = base64.b64decode(
         "ZWxkYXxFbG9tfGVsb218U0NFSXx0aGFpbmsyfEZhcmlkfEFuaXN8YXBvd2VyYnxmb3VuZHJ5fDVmYmFlN2ZkfDYyZTI2MWE5fGFnZW50LWRldnxNYWxvdQ=="
     ).decode().split("|")
+    # The public repository URL necessarily names its owner; it is the only allowed mention.
+    REPO_URL = base64.b64decode("Z2l0aHViLmNvbS9ERy1FbG9tL29yY2hlc3RyYS1saXZl").decode()
 
     def test_repo_is_clean(self):
         hits = []
@@ -366,7 +368,7 @@ class NoRealData(unittest.TestCase):
                 if f.endswith((".png", ".gif", ".mp4", ".webm", ".jpg")):
                     continue
                 with open(p, "rb") as fh:
-                    text = fh.read().decode("utf-8", "replace")
+                    text = fh.read().decode("utf-8", "replace").replace(self.REPO_URL, "")
                 hits += [(os.path.relpath(p, REPO), w) for w in self.FORBIDDEN
                          if re.search(r"(?<![a-z])" + re.escape(w) + r"(?![a-z])", text, re.I)]
         self.assertEqual(hits, [])
