@@ -64,6 +64,10 @@
     if (s.startsWith("work") || recent) return "working";
     return "idle";
   }
+  // Archived sessions are hidden; their children hang on the nearest visible ancestor.
+  const archived = (id) => ((M.N[res(id)] || {}).state || "").toLowerCase().startsWith("archiv");
+  const shown = () => Object.values(M.N).filter((n) => !M.ALIAS[n.id] && (n.id === M.root || !archived(n.id)));
+  function parentOf(n) { let p = res(n.parent || M.root), k = 0; while (p !== M.root && archived(p) && M.N[p] && k++ < 20) p = res(M.N[p].parent || M.root); return M.N[p] || p === M.root ? p : M.root; }
   const STATE_TXT = { working: "working", needs: "needs you", done: "done", proposed: "proposed", idle: "idle" };
   function label(id, long) {
     id = res(id);
@@ -81,8 +85,17 @@
 
   function connect(on) {
     const es = new EventSource("/events?token=" + encodeURIComponent(TOKEN));
-    es.onopen = () => on.status && on.status(true);
-    es.onerror = () => on.status && on.status(false);
+    es.onopen = () => { try { sessionStorage.removeItem("orchestra-reloads"); } catch (_) {} if (on.status) on.status(true); };
+    es.onerror = () => {
+      if (on.status) on.status(false);
+      // A restarted server has a new token: the stream is refused for good, so reload the page.
+      // Bounded, so a server that keeps failing does not cause an endless reload loop.
+      if (es.readyState === 2) {
+        let n = 0;
+        try { n = +sessionStorage.getItem("orchestra-reloads") || 0; sessionStorage.setItem("orchestra-reloads", n + 1); } catch (_) {}
+        if (n < 3) setTimeout(() => location.reload(), 3000);
+      }
+    };
     es.onmessage = (m) => {
       const e = JSON.parse(m.data);
       if (e.seq !== undefined) { if (e.seq <= M.lastSeq) return; M.lastSeq = e.seq; }
@@ -104,7 +117,7 @@
     } catch (_) { return null; }
   }
 
-  window.O = { t, LANG, M, res, label, stateOf, STATE_TXT, esc, fmt, ago, connect, openSession, isSession, applyTheme, cycleTheme, isDark, reducedMotion };
+  window.O = { t, LANG, M, res, archived, shown, parentOf, label, stateOf, STATE_TXT, esc, fmt, ago, connect, openSession, isSession, applyTheme, cycleTheme, isDark, reducedMotion };
   document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll("[data-i18n-title]").forEach((el) => { el.title = t(el.dataset.i18nTitle); });

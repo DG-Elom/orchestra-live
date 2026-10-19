@@ -171,14 +171,14 @@ function actor(id){
   const lab=document.createElement("div");lab.className="lbl";$("ov").appendChild(lab);
   return A[id]={id,big,grp:p,desk:d,home:{x:0,z:0},pos:new THREE.Vector3(),yaw:Math.PI,queue:[],busy:false,seated:true,sitB:1,
     path:null,lab,bub:null,t:Math.random()*9,revealed:!replay.on}}
-function dropActor(id){const a=A[id];if(!a)return;S.remove(a.grp);S.remove(a.desk);a.lab.remove();if(a.bub)a.bub.remove();delete A[id]}
+function dropActor(id){const a=A[id];if(!a)return;a.dropped=true;a.queue=[];a.path=null;a.onArrive=null;if(focusOn===a)focusOn=null;S.remove(a.grp);S.remove(a.desk);a.lab.remove();if(a.bub)a.bub.remove();delete A[id]}
 
 // ---------- hierarchical floor plan: one row per depth, desks spread under their parent ----------
 const SP=5,AISLE=2.6,GAP=2.1;let LIM={minX:-10,maxX:10,minZ:-20,maxZ:10},camInit=false;
 const rowZ=d=>d<0?-15:-8+d*6.5;
 function layout(){
   if(!M.root)return;
-  const kids={};Object.values(M.N).forEach(n=>{if(n.id===M.root||M.ALIAS[n.id])return;const p=res(n.parent||M.root);(kids[p]=kids[p]||[]).push(n.id)});
+  const kids={};O.shown().forEach(n=>{if(n.id===M.root)return;const p=O.parentOf(n);(kids[p]=kids[p]||[]).push(n.id)});
   Object.values(kids).forEach(a=>a.sort((x,y)=>((M.N[x].kind==="subagent")-(M.N[y].kind==="subagent"))||(M.N[x].num||99)-(M.N[y].num||99)));
   const leaves=(id,d=0)=>d>20?1:(kids[id]||[]).length?kids[id].reduce((s,k)=>s+leaves(k,d+1),0):1;
   const total=Math.max(leaves(M.root),1),W=total*SP;let depth=0;const seen=new Set();
@@ -227,7 +227,7 @@ function at(path,s){const L=path.L;let i=1;while(i<L.length-1&&L[i]<s)i++;const 
 let speedK=1;const SPEED=4.2;
 function enqueue(id,job){const a=A[res(id)];if(!a)return;a.queue.push(job);if(!a.busy)next(a)}
 function next(a){const j=a.queue.shift();if(!j){a.busy=false;return}a.busy=true;j(a,()=>next(a))}
-function walk(a,pts,done){a.seated=false;a.path=mkPath(pts);a.onArrive=done}
+function walk(a,pts,done){if(a.dropped)return;a.seated=false;a.path=mkPath(pts);a.onArrive=done}
 const wait=(ms,f)=>setTimeout(f,ms/speedK);
 function bubble(a,kind,who,text,ms){if(a.bub)a.bub.remove();const b=document.createElement("div");b.className="bub";b.style.setProperty("--c",COL[kind]);
   const body=(text||"").replace(/\s+/g," ");b.innerHTML="<b>"+esc(who)+"</b>"+esc(body.slice(0,160))+(body.length>160?"…":"");$("ov").appendChild(b);a.bub=b;
@@ -319,7 +319,7 @@ const tmpC=new THREE.Color();tick();
 
 // ---------- feed, roster ----------
 const ICON={working:"🔵",needs:"🔴",done:"✅",idle:"⏸",proposed:"○"};
-let rKey="";function roster(){const rows=Object.values(M.N).filter(n=>!M.ALIAS[n.id]).sort((a,b)=>a.id===M.root?-1:b.id===M.root?1:(a.num||99)-(b.num||99));
+let rKey="";function roster(){const rows=O.shown().sort((a,b)=>a.id===M.root?-1:b.id===M.root?1:(a.num||99)-(b.num||99));
   const html=rows.map(n=>`<li><button type="button" data-id="${esc(n.id)}">${esc(label(n.id))} <i>${ICON[stateOf(n.id)]} ${t(O.STATE_TXT[stateOf(n.id)])}</i></button></li>`).join("");
   if(html!==rKey){rKey=html;$("roster").innerHTML=html}}
 setInterval(roster,2000);

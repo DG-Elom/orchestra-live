@@ -185,6 +185,77 @@ class BriefFallback(unittest.TestCase):
             w.cleanup()
 
 
+class Archiving(unittest.TestCase):
+    def test_root_list_decides_archive_without_metadata(self):
+        w = demo.World.temporary()
+        try:
+            root = w.new_session("Root", with_meta=False)
+            a = w.start(root, "Job A", "Brief for job A.", with_meta=False)
+            b = w.start(root, "Job B", "Brief for job B.", with_meta=False)
+            w.linked(root, {a: "working", b: "working"})
+            w.linked(a, {a: "working", b: "working"})       # an older list, in a child transcript
+            w.linked(root, {a: "idle"})                       # B left the list: archived
+            w.say(root, "Root waits.")
+            tr = o.Tracker(w.projects, None)
+            step(tr)
+            step(tr)
+            self.assertIn(w.sessions[a]["cli"] + ".jsonl", " ".join(tr.files))
+            self.assertEqual(tr.nodes[b]["state"], "archived")
+            self.assertEqual(tr.nodes[a]["state"], "idle")
+            w.linked(root, {a: "idle", b: "working"})        # back in the list: restored
+            step(tr)
+            self.assertEqual(tr.nodes[b]["state"], "working")
+        finally:
+            w.cleanup()
+
+    def test_new_session_survives_an_older_root_list(self):
+        w = demo.World.temporary()
+        try:
+            root = w.new_session("Root", with_meta=False)
+            a = w.start(root, "Job A", "Brief for job A.", with_meta=False)
+            w.linked(root, {a: "working"})
+            b = w.start(root, "Job B", "Brief for job B.", with_meta=False)
+            w.linked(root, {a: "working"})                    # written before B was listed
+            w.say(root, "Root waits.")
+            tr = o.Tracker(w.projects, None)
+            step(tr)
+            self.assertEqual(tr.nodes[b]["state"], "working")
+        finally:
+            w.cleanup()
+
+    def test_child_lists_count_when_root_has_none(self):
+        w = demo.World.temporary()
+        try:
+            root = w.new_session("Root", with_meta=False)
+            a = w.start(root, "Job A", "Brief for job A.", with_meta=False)
+            b = w.start(root, "Job B", "Brief for job B.", with_meta=False)
+            w.linked(a, {a: "working", b: "done"})
+            w.say(root, "Root waits.")
+            tr = o.Tracker(w.projects, None)
+            step(tr)
+            step(tr)
+            self.assertEqual(tr.nodes[b]["state"], "done")
+        finally:
+            w.cleanup()
+
+    def test_desktop_archive_flag(self):
+        w = demo.World.temporary()
+        try:
+            root = w.new_session("Root")
+            a = w.start(root, "Job A", "Brief for job A.")
+            tr = o.Tracker(w.projects, os.path.join(w.base, "desktop"))
+            step(tr)
+            self.assertNotEqual(tr.nodes[a]["state"], "archived")
+            w.meta(a, isArchived=True)
+            step(tr)
+            self.assertEqual(tr.nodes[a]["state"], "archived")
+            w.meta(a, isArchived=False)
+            step(tr)
+            self.assertEqual(tr.nodes[a]["state"], "idle")
+        finally:
+            w.cleanup()
+
+
 class RootPicking(unittest.TestCase):
     def meta(self):
         def m(i, cli, title, parent, active, archived=False):

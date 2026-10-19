@@ -201,6 +201,8 @@ class Tracker:
         self.agents_seen = set()
         self.seen_user = set()
         self.brief_of = {}       # node id -> start of the brief it was launched with
+        self.root_listed = set() # sessions seen at least once in the root's status list
+        self.root_lists = 0      # how many status lists the root transcript carried
         self.meta = {}
         self.root = None
         self.mode = "none"
@@ -331,9 +333,10 @@ class Tracker:
             if not m:
                 continue
             if i != self.root:
+                cur = (self.nodes.get(i) or {}).get("state")
+                state = "archived" if m["archived"] else "idle" if cur == "archived" else None
                 self.node(i, title=m["title"], name=m["name"] or None,
-                          parent=self.res(m["parent"]) if m["parent"] else None,
-                          **({"state": "archived"} if m["archived"] else {}))
+                          parent=self.res(m["parent"]) if m["parent"] else None, state=state)
             if m["cli"] and m["cli"] not in self.files.values():
                 p = self.transcript_for(m["cli"])
                 if p:
@@ -470,16 +473,35 @@ class Tracker:
     def _linked(self, nid, text):
         if "Linked sessions now" not in (text or ""):
             return
+        listed = set()
         for m in LINKED_RE.finditer(text):
+            sid = m.group(2)
+            listed.add(sid)
             parts = [x.strip() for x in m.group(3).split(",")]
             by = next((x[11:] for x in parts if x.startswith("started by ")), None)
             # Entries without "started by" are children of the session that started them all,
             # which is only known for sure when this reminder sits in the root's transcript.
             pid = self.resolve(by) if by else (nid if nid == self.root else None)
-            known = self.meta.get(m.group(2))
-            state = "archived" if known and known["archived"] else parts[0]
+            known = self.meta.get(sid)
             parent = None if known else pid if pid and (pid.startswith("local_") or pid == self.root) else None
-            self.node(m.group(2), name=m.group(1), state=state, parent=parent)
+            if known and known["archived"]:
+                state = "archived"
+            elif nid == self.root or sid not in self.nodes or not self.root_lists:
+                state = parts[0]
+            else:
+                # Child transcripts are read after the root and carry older lists:
+                # only the root's list is trusted for the state of a known session.
+                state = None
+            self.node(sid, name=m.group(1), state=state, parent=parent)
+        if nid == self.root:
+            self.root_lists += 1
+            self.root_listed |= listed
+            # Without desktop metadata, a session that left the root's list was archived.
+            # One never listed yet may just be newer than this list: leave it alone.
+            for n in list(self.nodes.values()):
+                if (n["id"] in self.root_listed and n["id"] not in listed
+                        and n["id"] not in self.meta and n["state"] != "archived"):
+                    self.node(n["id"], state="archived")
 
     def _tool_use(self, nid, ts, c):
         name, inp = c.get("name") or "", c.get("input") or {}

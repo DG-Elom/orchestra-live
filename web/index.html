@@ -84,9 +84,9 @@ let filter=null,showAct=false,loaded=false;
 const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
 $("legend-states").textContent=`● ${t("working")} · ● ${t("needs you")} · ○ ${t("proposed")} · ${t("click = filter")}`;
 const POS={};
-function liveNodes(){return Object.values(M.N).filter(n=>!M.ALIAS[n.id])}
+function liveNodes(){return O.shown()}
 function layout(){
-  const root=M.root,kids={};liveNodes().forEach(n=>{if(n.id!==root){const p=res(n.parent||root);(kids[p]=kids[p]||[]).push(n.id)}});
+  const root=M.root,kids={};liveNodes().forEach(n=>{if(n.id!==root){const p=O.parentOf(n);(kids[p]=kids[p]||[]).push(n.id)}});
   Object.values(kids).forEach(a=>a.sort((x,y)=>((M.N[x].kind==="subagent")-(M.N[y].kind==="subagent"))||(M.N[x].num||99)-(M.N[y].num||99)));
   const leaves=(id,d=0)=>d>20?1:(kids[id]||[]).length?kids[id].reduce((s,k)=>s+leaves(k,d+1),0):1;
   const total=Math.max(leaves(root),1),W=Math.max(1000,total*215),colW=W/total;let depth=1;
@@ -95,6 +95,7 @@ function layout(){
   $("svg").setAttribute("viewBox",`0 0 ${W} ${170+depth*170+70}`);$("svg").style.minWidth=Math.min(W,total*125)+"px";
   return kids}
 function draw(){
+  if(filter&&filter!=="user"&&!liveNodes().some(n=>n.id===filter))filter=null;   // the filtered session was archived
   const kids=layout(),E=$("edges"),G=$("nodes");E.innerHTML="";G.innerHTML="";$("empty").hidden=!!M.root;
   const line=(a,b)=>{const A=POS[a],B=POS[b];if(!A||!B)return;const p=document.createElementNS(NS,"path"),ym=(A.y+B.y)/2;
     p.setAttribute("d",`M${A.x} ${A.y+40} C${A.x} ${ym},${B.x} ${ym},${B.x} ${B.y-40}`);p.setAttribute("class","edge");E.appendChild(p)};
@@ -143,7 +144,7 @@ async function decide(id,text){text=(text||"").trim();if(!text){toast(t("Write y
   const r=await openSession(id,text);if(!r)toast(t("Server unreachable"));else if(r.opened)toast(`${t("Copied for")} ${label(id)}: ${t("paste, then Enter in the opened session")}`);else toast(t("Could not open the session"))}
 async function openOnly(id){const r=await openSession(id,"");toast(!r?t("Server unreachable"):r.opened?`${label(id)} ${t("opened in the app")}`:t("Could not open the session"))}
 function renderDecisions(){const D=$("decisions");const keep={};D.querySelectorAll("[data-in]").forEach(i=>keep[i.dataset.in]=i.value);
-  const items=Object.values(ASK).filter(a=>a.ask&&!a.done&&M.N[res(a.node)]);
+  const items=Object.values(ASK).filter(a=>a.ask&&!a.done&&M.N[res(a.node)]&&!O.archived(a.node));
   if(!items.length){D.innerHTML="";return}
   D.innerHTML=`<h2>${items.length} ${t(items.length>1?"decisions waiting":"decision waiting")}</h2>`+items.map(a=>{const id=res(a.node),sent=SENT[keyOf(a)],canOpen=isSession(id);
     if(sent!==undefined)return `<div class="dc sent" data-k="${esc(keyOf(a))}"><div class="who">${esc(label(id))} · ${fmt(a.ts)}</div><div class="q">${esc(a.ask)}</div>
