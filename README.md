@@ -12,6 +12,8 @@ When one Claude Code session starts others (side sessions in Claude Desktop, or 
 |---|---|
 | ![Graph view with pending decision](docs/media/graph-light.png) | ![3D office overview](docs/media/office-light.png) |
 
+On a phone: [graph](docs/media/graph-mobile.png) (sessions as an indented list) · [3D office](docs/media/office-mobile.png) (the camera turns to fill the portrait screen).
+
 ## Quickstart
 
 ```bash

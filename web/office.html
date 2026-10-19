@@ -37,13 +37,13 @@ button.pill:hover,a.pill:hover{border-color:var(--launch)}button.pill[aria-press
 #roster button{all:unset;display:block;padding:2px 6px;border-radius:6px;cursor:pointer;white-space:nowrap}#roster button:hover,#roster button:focus-visible{background:var(--line)}
 #roster i{font-style:normal;color:var(--mut)}
 #bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:none;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px;z-index:3;width:min(520px,calc(100vw - 32px))}
-#bar.on{display:flex}#bar input{flex:1}#bar span{font-size:12px;color:var(--mut);min-width:64px;text-align:right}
+#bar.on{display:flex}body:has(#bar.on) #feed{bottom:72px}#bar input{flex:1}#bar span{font-size:12px;color:var(--mut);min-width:64px;text-align:right}
 #caption{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);max-width:min(900px,calc(100vw - 48px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 18px;font-size:20px;font-weight:600;text-align:center;display:none;z-index:3}
 #caption small{display:block;font-size:14px;font-weight:400;color:var(--mut);margin-top:4px}
 body.present header>*:not(h1):not(#exit),body.present #roster,body.present #feed,body.present #info{display:none!important}
 body.present #caption{display:block}#exit{display:none}body.present #exit{display:inline-block}
 #help{font-size:12px;color:var(--mut)}
-@media (max-width:640px){#roster{display:none}#feed{max-height:24vh}#info{bottom:calc(24vh + 28px)}#help{display:none}h1{font-size:14px}#caption{font-size:16px}}
+@media (max-width:640px){#roster{display:none}#feed{max-height:24vh}#info{bottom:calc(24vh + 28px)}body:has(#bar.on) #info{bottom:calc(24vh + 84px)}#help{display:none}h1{font-size:14px}#caption{font-size:16px}}
 </style>
 <script src="/common.js"></script>
 </head>
@@ -264,7 +264,14 @@ addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;const k=e.ke
   else if(k==="Escape"){if(present)togglePresent();else closeInfo()}else return;e.preventDefault()});
 function resize(){R.setSize(innerWidth,innerHeight,false);CAM.aspect=innerWidth/innerHeight;CAM.updateProjectionMatrix()}addEventListener("resize",resize);resize();
 function fitAll(now){const w=LIM.maxX-LIM.minX,d=LIM.maxZ-LIM.minZ,tn=Math.tan(CAM.fov*Math.PI/360);
-  goal.target.set((LIM.minX+LIM.maxX)/2,0,(LIM.minZ+LIM.maxZ)/2+1);goal.yaw=0;goal.pitch=1.12;goal.dist=Math.max(w/(2*tn*CAM.aspect),d/(2*tn))*1.02+4;
+  // Portrait screens look along the room's long side, so the office fills the height instead of a thin band.
+  const turn=CAM.aspect<1&&w>d,sw=turn?d:w,sd=turn?w:d;
+  // Frame the free band between the toolbar and the event feed rather than the whole canvas.
+  const H=innerHeight,top=Math.min(H*.3,document.querySelector("header").getBoundingClientRect().bottom),fb=$("feed").getBoundingClientRect(),
+    bottom=fb.height&&fb.width>innerWidth*.7?Math.max(H*.6,fb.top):H,frac=(bottom-top)/H;
+  goal.yaw=turn?-Math.PI/2:0;goal.pitch=1.12;goal.dist=Math.max(sw/(2*tn*CAM.aspect),sd/(2*tn*frac))*1.02+4;
+  const shift=(H/2-(top+bottom)/2)*2*goal.dist*tn/H/Math.sin(goal.pitch);
+  goal.target.set((LIM.minX+LIM.maxX)/2+Math.sin(goal.yaw)*shift,0,(LIM.minZ+LIM.maxZ)/2+1+Math.cos(goal.yaw)*shift);
   if(now===true){target.copy(goal.target);dist=goal.dist;yaw=goal.yaw;pitch=goal.pitch}}
 const ray=new THREE.Raycaster();
 function pick(e){ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:-e.clientY/innerHeight*2+1},CAM);
