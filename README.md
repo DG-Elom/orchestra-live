@@ -76,6 +76,7 @@ Both views follow the system light/dark theme (or a toggle), work on a phone, re
 - The transcript format is internal to Claude Code and can change between versions. The parser is tolerant (unknown lines are skipped) and covered by tests, but a format change may hide some events until it is updated.
 - Claude Desktop metadata is read from its macOS location by default; on other systems pass `--desktop-dir` or rely on the transcript-only mode.
 - "Open session" needs Claude Desktop. In the CLI, the dashboard is view-only.
+- Tested on macOS (Python 3.9, 3.11, 3.15) and Linux (Ubuntu 25.04, Python 3.13). Not tested on Windows yet.
 - Not affiliated with or endorsed by Anthropic.
 
 ## Development
