@@ -1,0 +1,21 @@
+name: Idea or improvement
+description: Suggest a feature or a change
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+      description: Describe the situation with your sessions, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What do you propose?
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Project principles
+      options:
+        - label: It keeps orchestra-live read-only and local (no write to ~/.claude, no network request, never types into a session).

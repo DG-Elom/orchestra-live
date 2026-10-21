@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and loose ideas
+    url: https://github.com/DG-Elom/orchestra-live/discussions
+    about: Ask how something works or share an idea that is not a concrete proposal yet.
+  - name: Security vulnerability
+    url: https://github.com/DG-Elom/orchestra-live/security/advisories/new
+    about: Please report security issues privately, not in a public issue.
