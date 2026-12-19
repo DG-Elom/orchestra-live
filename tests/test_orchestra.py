@@ -258,6 +258,39 @@ class Archiving(unittest.TestCase):
             w.cleanup()
 
 
+class DemoWithoutDesktop(unittest.TestCase):
+    def test_cli_rebuilds_the_same_tree_with_tied_transcripts(self):
+        w = demo.World.temporary()
+        self.addCleanup(w.cleanup)
+        ids = demo.scenario(w, speed=0)
+        files = glob.glob(os.path.join(w.projects, "*", "*.jsonl"))
+        stamp = max(os.stat(path).st_mtime_ns for path in files)
+        for path in files:
+            os.utime(path, ns=(stamp, stamp))
+
+        desktop = o.Tracker(w.projects, w.desktop)
+        cli = o.Tracker(w.projects, None)
+        step(desktop)
+        # The first pass reads the root. The next two discover children by
+        # their first prompts, then the nested session and CLI subagent.
+        for _ in range(3):
+            step(cli)
+
+        self.assertEqual(desktop.mode, "desktop")
+        self.assertEqual(cli.mode, "cli")
+        self.assertEqual(cli.root, w.sessions[ids["root"]]["cli"])
+        self.assertEqual(cli.files[w.path(ids["perf"])], ids["perf"])
+
+        def edges(tr):
+            # Desktop uses a local id for the root, CLI its transcript id.
+            return {(key, node["kind"], "root" if node["parent"] == tr.root else node["parent"])
+                    for key, node in tr.nodes.items() if key != tr.root}
+
+        self.assertEqual(edges(cli), edges(desktop))
+        self.assertEqual([n["parent"] for n in cli.nodes.values() if n["kind"] == "subagent"],
+                         [ids["perf"]])
+
+
 class NewestTranscriptTie(unittest.TestCase):
     def test_equal_mtimes_pick_the_session_nobody_started(self):
         # Linux file clocks are coarse: a root and its child written in the same tick share one mtime.
