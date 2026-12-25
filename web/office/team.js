@@ -385,11 +385,14 @@
     step(a, dt, real) {
       const ease = (v, t = dt) => 1 - Math.exp(-v * t),
         home = a.home,
-        turn = (to, v) => {
-          const w = wrap(to - a.yaw),
-            most = 6.5 * dt;
-          a.yaw += clamp(w * ease(v), -most, most);
+        spun = a.spin || 0,
+        // A body has weight: it starts to turn, turns at a human pace and stops, without swinging past.
+        turn = (to) => {
+          const wish = clamp(wrap(to - a.yaw) * 6, -4.4, 4.4);
+          a.spin = spun + (wish - spun) * ease(16);
+          a.yaw += a.spin * dt;
         };
+      a.spin = 0;
       if (a.glide && !a.gone) {
         a.glide.k = Math.min(1, a.glide.k + real / 1.1);
         const q = a.glide.hop ? (a.glide.k < 0.5 ? 1 : 0) : 1 - smooth(0, 1, a.glide.k);
@@ -411,9 +414,9 @@
       if (a.path && a.sit > 0) {
         a.sit = Math.max(0, a.sit - dt / 0.6);
         a.pos.z = lerp(a.at.z + K.SEAT + 0.1, a.at.z + K.SEAT, smooth(0, 1, a.sit));
-        turn(0, 8);
+        turn(0);
       } else if (wantSeat && a.sit < 1) {
-        turn(0, 9);
+        turn(0);
         if (Math.abs(wrap(a.yaw)) < 0.35) a.sit = Math.min(1, a.sit + dt / 0.65);
         a.pos.x = lerp(a.pos.x, a.at.x, ease(8));
         a.pos.z = lerp(a.pos.z, a.at.z + lerp(K.SEAT + 0.1, K.SEAT, a.sit), ease(8));
@@ -426,17 +429,25 @@
       if (a.path && a.sit <= 0) {
         const p = a.path,
           rush = a.queue.length ? 1.25 : 1,
-          target = SPEED * rush * this.yield(a, dt) * clamp((p.len - p.s + 0.06) / 0.55, 0.12, 1);
+          way = F.along(p, Math.min(p.len, p.s + 0.3)),
+          // one turns first and walks afterwards, not sideways
+          facing = Math.hypot(way.dx, way.dz) > 1e-4 ? Math.abs(wrap(heading(way.dx, way.dz) - a.yaw)) : 0,
+          target =
+            SPEED *
+            rush *
+            this.yield(a, dt) *
+            clamp((p.len - p.s + 0.06) / 0.55, 0.12, 1) *
+            clamp(1.35 - facing, 0.12, 1);
         a.v = (a.v || 0) + (target - (a.v || 0)) * ease(5);
         const s0 = p.s;
         p.s = Math.min(p.len, p.s + a.v * dt);
         moved = p.s - s0;
         const q = F.along(p, p.s),
-          ahead = F.along(p, Math.min(p.len, p.s + 0.25));
+          ahead = F.along(p, Math.min(p.len, p.s + 0.3));
         this.pass(a, q, dt);
         a.pos.x = q.x + a.side * Math.cos(a.yaw);
         a.pos.z = q.z - a.side * Math.sin(a.yaw);
-        if (Math.hypot(ahead.dx, ahead.dz) > 1e-4) turn(heading(ahead.dx, ahead.dz), 9);
+        if (Math.hypot(ahead.dx, ahead.dz) > 1e-4) turn(heading(ahead.dx, ahead.dz));
         if (p.s >= p.len) {
           a.path = null;
           a.v = 0;
@@ -445,7 +456,7 @@
           if (f) f();
         }
       } else a.v = 0;
-      if (a.face && !a.path) turn(heading(a.face.x - a.pos.x, a.face.z - a.pos.z), 6);
+      if (a.face && !a.path) turn(heading(a.face.x - a.pos.x, a.face.z - a.pos.z));
       if (a.gone && !a.path) return;
       // turn the chair towards a visitor, without spinning all the way round
       const g = a.visitor,
@@ -468,7 +479,8 @@
       r.rotation.y = a.yaw + a.swivel * sat;
       a.person.update(dt, {
         sit: smooth(0, 1, a.sit),
-        moved,
+        // turning on the spot takes small steps too
+        moved: a.sit > 0 ? moved : Math.max(moved, Math.abs(a.spin) * dt * 0.13),
         state: a.id === "user" ? "idle" : state,
         look,
         carry: a.carry,
