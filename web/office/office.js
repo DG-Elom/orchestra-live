@@ -7,11 +7,13 @@
     $ = (id) => document.getElementById(id),
     Q = new URLSearchParams(location.search),
     CAPTURE = Q.has("capture");
-  const VERB = { report: "reports to", message: "visits", launch: "hires", user: "briefs" },
+  const TOLD = ["report", "message", "launch", "user"],
     STATES = ["needs", "working", "idle", "done", "proposed"];
   const label = (id) => {
       id = res(id);
-      return id === M.root ? (M.N[id] || {}).title || t("Root session") : O.label(id);
+      const name = id === M.root ? (M.N[id] || {}).title || t("Root session") : O.label(id);
+      // the number stays with its dot and the first word after it
+      return name.replace(/ · /, "\u00a0·\u00a0");
     },
     cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s),
     // On one line; a title followed by its text stays readable ("Performance audit. Profile the list…").
@@ -42,7 +44,7 @@
   if (!stage) {
     O.connect({
       event: (e) => {
-        if (VERB[e.kind]) {
+        if (TOLD.includes(e.kind)) {
           M.EV.push(e);
           feed(e);
         }
@@ -65,7 +67,7 @@
   const team = new K.Team(stage, {
     state: stateNow,
     robot: (id) => (M.N[id] || {}).kind === "subagent",
-    start: (v) => caption(v.line, v.text),
+    start: (v) => caption(v.line),
     bubble: (a, v) => bubble(a, v),
     dropped: (a) => {
       if (a.bub) {
@@ -121,7 +123,7 @@
       walker = e.kind === "user" ? "user" : res(e.from);
     if (document.hidden && !CAPTURE) return;
     if (dirty && (!team.P || !team.P.desks[to] || !team.P.desks[walker])) layout();
-    team.visit({ kind: e.kind, walker, to, text: e.text, line: `${label(walker)} ${t(VERB[e.kind])} ${label(to)}` });
+    team.visit({ kind: e.kind, walker, to, text: e.text, line: O.say(e.kind, walker, to, label).join(" ").trim() });
   }
   let spoken = 0;
   function bubble(a, v) {
@@ -129,7 +131,9 @@
     const b = (a.bub = document.createElement("div"));
     b.className = "bub " + v.kind;
     b._n = ++spoken;
-    b.innerHTML = `<b>${esc(v.line)}</b>${esc(cut(flat(v.text), 150))}`;
+    const said = flat(v.text);
+    b.classList.toggle("bare", !said);
+    b.innerHTML = `<b>${esc(v.line)}</b>${esc(cut(said, small() ? 64 : 150))}`;
     overlay.appendChild(b);
     requestAnimationFrame(() => b.classList.add("on"));
     team.after(4.4, () => {
@@ -140,8 +144,9 @@
       setTimeout(() => b.remove(), 600);
     });
   }
-  function caption(line, text) {
-    $("caption").innerHTML = esc(line) + (text ? `<small>${esc(cut(flat(text), 140))}</small>` : "");
+  // On a projector the caption says who goes to see whom, and the bubble what is said.
+  function caption(line) {
+    $("caption").textContent = line;
   }
 
   // ---------- camera ----------
@@ -192,7 +197,8 @@
       tall = (area.r - area.l) / (area.b - area.t),
       turn = tall < 0.8 && (L.maxX - L.minX) / (L.maxZ - L.minZ) > tall * 1.15;
     goal.yaw = turn ? 0.62 : 0.2;
-    goal.pitch = tall < 0.8 ? 0.74 : 0.46;
+    // the narrower the space, the more from above: the floor then fills the height that the width cannot use
+    goal.pitch = lerp(0.8, 0.46, clamp((tall - 0.7) / 0.7, 0, 1));
     cam.fov = 36;
     cam.updateProjectionMatrix();
     const px = H / (2 * Math.tan((cam.fov * Math.PI) / 360)),
@@ -272,8 +278,9 @@
       const a = team.follow;
       if (a && (a.path || a.busy)) {
         goal.target.set(a.pos.x, 0.9, a.pos.z);
-        goal.dist = 11.5;
-        goal.pitch = 0.36;
+        // wide while walking, closer once they talk: that is where the paper changes hands
+        goal.dist = a.talk ? 8.2 : 11.5;
+        goal.pitch = a.talk ? 0.32 : 0.36;
         goal.yaw = 0.1 + Math.sin(orbit) * 0.4;
         off.x = 0;
         off.y = -0.06;
@@ -471,8 +478,10 @@
   // ---------- frame ----------
   const tmp = new THREE.Vector3();
   let time = 0,
+    since = 0,
     prev = 0;
   function advance(dt) {
+    since += dt;
     if (dirty && M.root) {
       dirtySince += dt;
       if (!team.P || !team.walking() || dirtySince > 4) layout();
@@ -621,15 +630,21 @@
         l._w = 0;
       }
       if (!l._w) l._w = l.offsetWidth;
-      const box = { x0: x - l._w / 2, x1: x + l._w / 2, y0: y - l._h, y1: y },
-        clash = placed.some((q) => box.x0 < q.x1 - 2 && box.x1 > q.x0 + 2 && box.y0 < q.y1 - 2 && box.y1 > q.y0 + 2),
+      const near = x > -20 && x < W + 20,
+        mid = near ? clamp(x, Math.min(W / 2, l._w / 2 + 10), Math.max(W / 2, W - l._w / 2 - 10)) : x,
+        box = { x0: mid - l._w / 2, x1: mid + l._w / 2, y0: y - l._h, y1: y },
+        // a name on show puts up with a slight touch, a hidden one waits for real room: no blinking in between
+        m = l._on ? 2 : -4,
+        clash = placed.some((q) => box.x0 < q.x1 - m && box.x1 > q.x0 + m && box.y0 < q.y1 - m && box.y1 > q.y0 + m),
         show = on && !clash && !a.bub && x > -60 && x < W + 60 && y > 0 && y < H + 20;
-      l.style.visibility = show ? "" : "hidden";
-      if (show) {
-        placed.push(box);
-        l.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
-      }
+      l._on = show;
+      l._o = l._o === undefined ? +show : clamp(l._o + (show ? 1 : -1) * since * 6, 0, 1);
+      l.style.opacity = l._o.toFixed(2);
+      l.style.visibility = l._o > 0.01 ? "" : "hidden";
+      if (show) placed.push(box);
+      if (l._o > 0.01) l.style.transform = `translate(${mid.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
     });
+    since = 0;
   }
   // The bubble floats above the head; without room up there it moves beside it, so it never hides the face.
   function speech(b, a, x, y, d, on, placed) {
@@ -768,8 +783,11 @@
   function feed(e) {
     const li = document.createElement("li");
     li.className = e.kind;
-    const from = e.kind === "user" ? "user" : e.from;
-    li.innerHTML = `<p><time>${esc(O.fmt(e.ts).slice(0, 5))}</time><b data-who="${esc(from)}">${esc(label(from))}</b> ${esc(t(VERB[e.kind]))} <b data-who="${esc(e.to)}">${esc(label(e.to))}</b></p><span>${esc(cut(flat(e.text), 240))}</span>`;
+    const from = e.kind === "user" ? "user" : e.from,
+      [who, does, whom] = O.say(e.kind, from, e.to, label),
+      // a replay goes through a session in seconds: there the minutes alone would all look the same
+      at = O.fmt(e.ts).slice(0, replay.on ? 8 : 5);
+    li.innerHTML = `<p><time>${esc(at)}</time><b data-who="${esc(from)}">${esc(who)}</b> ${esc(does)}${whom && ` <b data-who="${esc(e.to)}">${esc(whom)}</b>`}</p><span>${esc(cut(flat(e.text), 240))}</span>`;
     $("feed").prepend(li);
     while ($("feed").children.length > 40) $("feed").lastChild.remove();
   }
@@ -795,7 +813,7 @@
     status(online);
     $("bar").hidden = false;
     playIcon();
-    replay.list = M.EV.filter((e) => VERB[e.kind])
+    replay.list = M.EV.filter((e) => TOLD.includes(e.kind))
       .slice()
       .sort((a, b) => ((a.ts || "") < (b.ts || "") ? -1 : (a.ts || "") > (b.ts || "") ? 1 : a.seq - b.seq));
     $("rs").max = Math.max(0, replay.list.length - 1);
@@ -856,7 +874,7 @@
     status(online);
     $("bar").hidden = true;
     team.reset();
-    refeed(M.EV.filter((e) => VERB[e.kind]));
+    refeed(M.EV.filter((e) => TOLD.includes(e.kind)));
     roster();
     dirty = true;
     if (!userMoved) fit();
@@ -892,7 +910,7 @@
     userMoved = false;
     if (present) {
       closeInfo();
-      caption(t("Agents office"), "");
+      caption(t("Agents office"));
     } else fit();
     if (present && document.documentElement.requestFullscreen && !CAPTURE)
       document.documentElement.requestFullscreen().catch(() => {});
@@ -923,7 +941,7 @@
       dirty = true;
       return;
     }
-    if (!VERB[e.kind]) return;
+    if (!TOLD.includes(e.kind)) return;
     M.EV.push(e);
     if (!replay.on) {
       feed(e);

@@ -21,7 +21,6 @@
       "Server unreachable": "Serveur injoignable", "Instruction for": "Consigne pour", "spotted in its message": "repéré dans son message",
       "ago": "", "s": "s", "min": "min", "h": "h", "Theme": "Thème", "auto": "auto", "light": "clair", "dark": "sombre",
       "Replay": "Rejouer", "replay": "historique", "Stop": "Arrêter", "Overview": "Vue d'ensemble", "Present": "Présenter", "Exit": "Quitter",
-      "hires": "embauche", "reports to": "remet son rapport à", "visits": "va voir", "briefs": "donne une consigne à",
       "Last exchange": "Dernier échange", "No exchange yet.": "Aucun échange pour l'instant.", "Open session ↗": "Ouvrir la session ↗",
       "Agents office": "Bureau des agents", "drag = rotate · wheel = zoom · right-drag = move · click a person = details":
         "glisser = tourner · molette = zoom · clic droit glissé = déplacer · clic sur quelqu'un = détails",
@@ -35,6 +34,23 @@
   };
   const t = (s) => (LANG === "fr" && DICT.fr[s] !== undefined ? DICT.fr[s] : s);
   document.documentElement.lang = LANG;
+
+  // Who does what to whom. The person at the screen is spoken to ("You brief…"), sessions are spoken about.
+  const SAY = {
+    en: {
+      report: ["report to", "reports to"], message: ["visit", "visits"], launch: ["hire", "hires"], user: ["brief", "briefs"],
+      you: { subject: "You", report: "reports to you", message: "visits you" },
+    },
+    fr: {
+      report: ["remets ton rapport à", "remet son rapport à"], message: ["vas voir", "va voir"], launch: ["embauches", "embauche"], user: ["donnes une consigne à", "donne une consigne à"],
+      you: { subject: "Tu", report: "te remet son rapport", message: "vient te voir" },
+    },
+  }[LANG];
+  // [subject, verb, object]; the object is empty when the verb already says "you".
+  function say(kind, from, to, name = label) {
+    const mine = res(from) === "user", toMe = res(to) === "user" && SAY.you[kind];
+    return [mine ? SAY.you.subject : name(from), toMe || SAY[kind][mine ? 0 : 1], toMe ? "" : name(to)];
+  }
 
   // Theme: auto → light → dark, remembered per browser when storage is available.
   const THEMES = ["auto", "light", "dark"];
@@ -125,7 +141,7 @@
     } catch (_) { return null; }
   }
 
-  window.O = { t, LANG, M, res, archived, shown, parentOf, label, stateOf, STATE_TXT, esc, fmt, ago, connect, openSession, isSession, applyTheme, cycleTheme, isDark, reducedMotion };
+  window.O = { t, LANG, say, M, res, archived, shown, parentOf, label, stateOf, STATE_TXT, esc, fmt, ago, connect, openSession, isSession, applyTheme, cycleTheme, isDark, reducedMotion };
   document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll("[data-i18n-title]").forEach((el) => { el.title = t(el.dataset.i18nTitle); });

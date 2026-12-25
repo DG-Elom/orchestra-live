@@ -34,6 +34,7 @@
       inside: 0.24,
       lampGlow: 0.12,
       pool: 0,
+      face: 0.05,
       screen: 1.05,
     },
     dark: {
@@ -58,7 +59,7 @@
       bounce: 0x2f2a2a,
       fill: 0.68,
       spill: [0.5, 0.27, 0.11],
-      ghost: 5,
+      ghost: 3.6,
       closed: [0.2, 0.13, 0.08],
       glint: 0.25,
       env: 0.24,
@@ -66,6 +67,7 @@
       inside: 2.3,
       lampGlow: 3.4,
       pool: 0.5,
+      face: 0.22,
       screen: 1.5,
     },
   };
@@ -191,6 +193,7 @@
       });
       M.deck.envMap = this.outside;
       M.lamp.emissiveIntensity = m.lampGlow;
+      M.people.userData.fill.value = m.face;
       M.pool.opacity = m.pool;
       M.pool.visible = m.pool > 0;
       M.contact.opacity = m.lamps ? 0.4 : 0.3;
