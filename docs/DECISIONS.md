@@ -36,6 +36,18 @@ A local dashboard is still reachable by any web page the user visits (cross-site
 
 Loading three.js from a CDN would contradict the "nothing leaves your machine" promise and break offline use. r128 (the last release shipping `three.min.js` as a global build) is vendored with its license; its SHA-256 is recorded in `web/vendor/THREE-LICENSE.txt`.
 
+## The office is generated, in plain scripts
+
+The room, the people, the trees and the lake are built from code when the page opens: no model, texture or font file to ship, license or load. The price is about 5,900 lines of JavaScript, split by concern in `web/office/`: `kit` (geometry and texture helpers), `landscape` (lake, shore, trees, sky), `floorplan` (pure geometry: desks and walking routes), `room`, `people`, `stage` (lights, camera, reflections), `team` (who does what, on its own clock) and `office` (the page itself). They are classic scripts loaded in that order, so there is still no build step.
+
+Three choices worth knowing before changing them:
+
+- **Routes, not steering.** People follow corridors computed from the floor plan, so nobody can walk through a desk or a glass screen. A visitor who finds every place around a desk taken waits at their own.
+- **One simulated clock.** Walks, pauses and speech bubbles all run on the clock of `team.js`, which is what makes pause and 8× replay consistent.
+- **`?capture`.** With this parameter the page stops animating by itself and `window.office.step(dt)` moves time by hand. Two runs give the same frames, which is how flicker and motion are checked and how the pictures in `docs/media` are made.
+
+On slow machines the page measures its own frame time and lowers resolution, then the rate of shadows and lake reflections.
+
 ## Replies are copied, never sent
 
 Decision cards copy a reply and open the session; the person pastes and sends it. A dashboard that could type into running agents would be a much larger trust boundary, and the point of a decision card is that a human makes the call.
