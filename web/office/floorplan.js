@@ -121,7 +121,7 @@
               x = clamp(want, g0 + m, g1 - m),
               c = s.cost + Math.abs(x - s.x);
             if (!best || c + Math.abs(x - xb) * 0.999 < best.cost + Math.abs(best.x - xb) * 0.999)
-              best = { x, cost: c, path: s.path.concat([{ x, to: b.to }]) };
+              best = { x, cost: c, path: s.path.concat([{ x, to: b.to, lo: g0 + m, hi: g1 - m }]) };
           }),
         );
         if (best) next.push(best);
@@ -133,7 +133,16 @@
       const c = s.cost + Math.abs(s.x - xb);
       if (!best || c < best.c) best = { c, path: s.path };
     });
-    return best.path;
+    // Of all the ways of the same length, the one that moves aside at once: no weaving from aisle to aisle.
+    const way = best.path;
+    for (let i = way.length - 1; i >= 0; i--) {
+      const from = i ? way[i - 1].x : xa,
+        next = i < way.length - 1 ? way[i + 1].x : xb,
+        x = clamp(next, way[i].lo, way[i].hi),
+        cost = (v) => Math.abs(v - from) + Math.abs(next - v);
+      if (cost(x) < cost(way[i].x) + 0.01) way[i].x = x;
+    }
+    return way;
   }
   // Turns a list of corner points into a path that keeps to the right and rounds its corners.
   function lanes(pts) {
@@ -200,10 +209,12 @@
   function route(P, from, to, spot) {
     const cross = crossings(P, from.row, from.x, to.row, spot.x),
       first = cross.length ? cross[0].x : spot.x,
+      // which side of the chair to leave by: that of the first gap or, when it lies straight ahead, that of the lane
+      side = Math.abs(first - from.x) > 0.5 || !cross.length ? first : from.x + (to.row > from.row ? -1 : 1),
       forth = to.row < from.row,
       beside = forth && Math.abs(first - from.x) < 1.9,
       level = beside ? 1.2 : forth ? BEHIND : AISLE,
-      pts = exit(P, from, first, level).slice(0, beside ? 2 : 3);
+      pts = exit(P, from, side, level).slice(0, beside ? 2 : 3);
     let z = from.z + level;
     cross.forEach((c, i) => {
       pts.push({ x: c.x, z });
