@@ -4,15 +4,15 @@
 
 When one Claude Code session starts others (side sessions in Claude Desktop, or sub-agents in the CLI), the work quickly turns into a small team: who launched whom, who is waiting for you, who just reported back. orchestra-live reads the transcripts Claude Code already writes on your machine and shows that team as it works, in a graph and in a 3D office where each agent gets up and walks over to hand in its report.
 
-![3D office replay: agents walk to their manager to hand in reports](docs/media/office-replay.gif)
+![3D office replay: agents walk to their manager to hand in reports](docs/media/office-replay.webp)
 
 *Fictional demo data (`--demo`). Nothing here comes from a real project.*
 
 | Graph view | 3D office |
 |---|---|
-| ![Graph view with pending decision](docs/media/graph-light.png) | ![3D office overview](docs/media/office-light.png) |
+| ![Graph view with pending decision](docs/media/graph-light.png) | ![3D office overview](docs/media/office-light.webp) |
 
-In dark mode the office works through the evening: [see it](docs/media/office-dark.png). On a phone: [graph](docs/media/graph-mobile.png) (sessions as an indented list) · [3D office](docs/media/office-mobile.png) (the camera turns to fill the portrait screen).
+In dark mode the office works through the evening: [see it](docs/media/office-dark.webp). On a phone: [graph](docs/media/graph-mobile.png) (sessions as an indented list) · [3D office](docs/media/office-mobile.webp) (the camera turns to fill the portrait screen).
 
 ## Quickstart
 
