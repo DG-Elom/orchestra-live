@@ -121,6 +121,27 @@
       }),
       { repeat: true },
     );
+  // Rug pile: rows of loops, each row shifted at random. A regular weave would draw moiré rings from afar.
+  const pile = () =>
+    K.texture(
+      K.canvas(256, 256, (g, w, h) => {
+        const r = rng(12),
+          im = g.createImageData(w, h);
+        let shift = 0;
+        for (let y = 0; y < h; y++) {
+          if (y % 4 === 0) shift = r() * 8;
+          for (let x = 0; x < w; x++) {
+            const loop = Math.abs(Math.sin(((x + shift) * Math.PI) / 8)) * (y % 4 === 3 ? 0.4 : 1),
+              v = 206 + loop * 14 + (r() - 0.5) * 30,
+              i = (y * w + x) * 4;
+            im.data[i] = im.data[i + 1] = im.data[i + 2] = v;
+            im.data[i + 3] = 255;
+          }
+        }
+        g.putImageData(im, 0, 0);
+      }),
+      { repeat: true },
+    );
   // Soft contact shadows: a blurred rounded square multiplied onto the floor.
   const contact = () =>
     K.texture(
@@ -218,7 +239,7 @@
         fabric: S({ roughness: 0.96, map: weave() }),
         gloss: S({ roughness: 0.28 }),
         leaf: S({ roughness: 0.55, side: THREE.DoubleSide }),
-        rug: S({ roughness: 1, map: weave() }),
+        rug: S({ roughness: 1, map: pile() }),
         deck: S({ roughness: 0.85, map: deckBoards() }),
         floor: new THREE.MeshStandardMaterial({ roughness: 0.68, map: oakFloor(), color: 0xf0e8de }),
         // Glass shows what a pane would mirror from where the camera stands: the room itself (seen from a point
@@ -865,6 +886,11 @@
       const flat = k === "contact" || k === "pool",
         m = B[k].mesh(M[k], { cast: !flat && k !== "rug" && k !== "lamp", receive: !flat });
       if (flat) m.renderOrder = k === "pool" ? 3 : 2;
+      if (k === "rug") {
+        // The edge is a pixel high: lit like the top, or it draws a dark line that breaks into dashes from afar.
+        const n = m.geometry.attributes.normal;
+        for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
+      }
       group.add(m);
     });
 
