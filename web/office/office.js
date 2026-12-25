@@ -14,8 +14,10 @@
       return id === M.root ? (M.N[id] || {}).title || t("Root session") : O.label(id);
     },
     cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s),
+    // On one line; a title followed by its text stays readable ("Performance audit. Profile the list…").
     flat = (s) =>
       String(s || "")
+        .replace(/([\p{L}\p{N})])[ \t]*\n\s*\n/gu, "$1. ")
         .replace(/\s+/g, " ")
         .trim();
   const replay = { on: false, i: 0, wait: 0, list: [], states: null };
