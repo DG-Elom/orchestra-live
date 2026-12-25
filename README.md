@@ -12,7 +12,7 @@ When one Claude Code session starts others (side sessions in Claude Desktop, or 
 |---|---|
 | ![Graph view with pending decision](docs/media/graph-light.png) | ![3D office overview](docs/media/office-light.png) |
 
-On a phone: [graph](docs/media/graph-mobile.png) (sessions as an indented list) · [3D office](docs/media/office-mobile.png) (the camera turns to fill the portrait screen).
+In dark mode the office works through the evening: [see it](docs/media/office-dark.png). On a phone: [graph](docs/media/graph-mobile.png) (sessions as an indented list) · [3D office](docs/media/office-mobile.png) (the camera turns to fill the portrait screen).
 
 ## Quickstart
 
@@ -41,7 +41,7 @@ Python 3.9+ and nothing else: no `pip install`, no build step, no network access
 - **You** (grey): what you typed into a session, including messages queued while it was busy.
 - **Decisions waiting**: when a session ends its turn with a question, a card appears with its suggested answers. A click copies the answer and opens that session in Claude Desktop; **you paste and send it yourself**. The dashboard never types into a session.
 
-The 3D office adds a **chronological replay** (the whole history, at 1× to 8×, with a scrubber), a **presentation mode** (full screen, the camera follows whoever is walking, large captions) and a details panel per agent. Keyboard: arrows rotate, `+`/`-` zoom, `f` overview, `r` replay, `p` presentation, `Esc` exit.
+The 3D office adds a **chronological replay** (the whole history, at 1× to 8×, with a scrubber), a **presentation mode** (full screen, the camera follows whoever is walking, large captions) and a details panel per agent. People walk between the desks, hand their report over in person and go back to work; new sessions come in through the door, archived ones leave. Everything in the scene (furniture, people, trees, lake) is drawn by code: there is no image or model to download. Keyboard: arrows rotate, `+`/`-` zoom, `f` overview, `r` replay, `p` presentation, `Esc` exit.
 
 Both views follow the system light/dark theme (or a toggle), work on a phone, respect `prefers-reduced-motion`, and have keyboard focus and screen-reader labels. The interface switches to French when the browser asks for it (`?lang=en` / `?lang=fr` to force).
 
@@ -56,7 +56,7 @@ Both views follow the system light/dark theme (or a toggle), work on a phone, re
         │  (start_session results, proposals, SendMessage, wrap-up questions,
         │   "finished a turn" reports, "Linked sessions now" states, queued prompts)
         ▼
-   Server-Sent Events on 127.0.0.1  ──►  web/index.html (graph)  ·  web/office.html (three.js)
+   Server-Sent Events on 127.0.0.1  ──►  web/index.html (graph)  ·  web/office.html + web/office/*.js (three.js)
 ```
 
 - **Finding the tree.** Claude Desktop keeps one small JSON file per session with its transcript id, title, parent (`spawnedFrom`) and archive flag. When those files exist, the tree is exact and the transcript of each child is found directly. Without them (CLI only, Linux, Windows), orchestra-live follows the newest transcript, recognises children from the `start_session` results and the first prompt of each new transcript, and shows CLI sub-agents from their `subagents/` folder.
