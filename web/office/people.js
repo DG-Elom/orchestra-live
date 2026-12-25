@@ -249,7 +249,7 @@
       ]),
       legs,
     );
-    hips.add(mesh(B, M.matte));
+    hips.add(mesh(B, M.people));
     spine.position.y = 0.05;
     hips.add(spine);
     B = new K.Bag();
@@ -270,7 +270,7 @@
       [0.464, 0.068, 0.062, 0.012],
     ];
     B.add(loft(TORSO, 28), top);
-    B.add(K.limb(0.053, 0.064, 0.085, 16), skin, at(0, 0.512, 0.01, -0.1, 0, 0, 1, 1, 1.12));
+    B.add(K.limb(0.052, 0.055, 0.08, 16), skin, at(0, 0.512, 0.008, -0.08, 0, 0, 1, 1, 1.08));
     if (role === "you") {
       // open jacket: a shirt between two lapels
       B.add(
@@ -290,10 +290,15 @@
         );
       B.add(K.torus, 0xf2ece0, at(0, 0.468, 0.004, Math.PI / 2, 0, 0, 2.5, 2.5, 2.6));
     } else if ((h >> 11) % 3 === 0) {
-      B.add(K.torus, C(top).clone().multiplyScalar(0.82), at(0, 0.445, 0.05, 1.15, 0, 0, 3.8, 3, 4));
+      // a scooped neck: skin down to the collarbone, higher on the nape
+      B.add(
+        patch(TORSO, 0.402, 0.463, (k) => [-0.056 * Math.sqrt(k), 0.056 * Math.sqrt(k)], 0.002),
+        skin,
+      );
+      B.add(K.torus, C(top).clone().multiplyScalar(0.82), at(0, 0.434, -0.014, 1.1, 0, 0, 2.7, 3.3, 1.8));
     } else
       B.add(K.torus, C(top).clone().multiplyScalar(0.86), at(0, 0.462, 0.008, Math.PI / 2 - 0.12, 0, 0, 2.5, 2.4, 1.6));
-    spine.add(mesh(B, M.matte));
+    spine.add(mesh(B, M.people));
     head.position.set(0, 0.488, 0);
     head.scale.setScalar(1.07);
     spine.add(head);
@@ -355,9 +360,9 @@
         loft(
           style.long
             ? [
-                [-0.115, 0.02, 0.012, 0.088],
-                [-0.1, 0.05, 0.02, 0.088],
-                [-0.04, 0.074, 0.03, 0.08],
+                [-0.115, 0.02, 0.012, 0.114],
+                [-0.1, 0.05, 0.02, 0.114],
+                [-0.04, 0.074, 0.03, 0.096],
                 [0.03, 0.082, 0.044, 0.064],
                 [0.09, 0.083, 0.058, 0.046],
                 [0.14, 0.07, 0.06, 0.036],
@@ -381,7 +386,7 @@
         );
         B.add(rbox(0.0028, 0.0036, 0.105, 0.001), 0x23252a, at(s * 0.0655, 0.124, -0.048, 0, s * 0.24));
       }
-    head.add(mesh(B, M.matte));
+    head.add(mesh(B, M.people));
     const arms = [-1, 1].map((s) => {
       const sh = g(0.355, s * 0.163 * S, 0.004),
         el = g(-UPPER);
@@ -390,13 +395,13 @@
       let b = new K.Bag();
       b.add(K.limb(0.05, 0.042, UPPER, 18), top);
       if (short) b.add(K.limb(0.04, 0.036, UPPER, 10), skin, at(0, -0.002, 0));
-      sh.add(mesh(b, M.matte));
+      sh.add(mesh(b, M.people));
       b = new K.Bag();
       b.add(K.limb(0.0425, 0.031, FORE - 0.075, 12), short ? skin : top);
       if (!short) b.add(cyl(0.034, 0.034, 0.018, 12), C(top).clone().multiplyScalar(0.8), at(0, -FORE + 0.082, 0));
-      el.add(mesh(b, M.matte));
+      el.add(mesh(b, M.people));
       const ha = g(-FORE + 0.078);
-      ha.add(mesh(hand(s, skin), M.matte));
+      ha.add(mesh(hand(s, skin), M.people));
       el.add(ha);
       return { s, sh, el, ha };
     });
@@ -409,10 +414,10 @@
       kn.add(an);
       let b = new K.Bag();
       b.add(K.limb(0.088, 0.058, THIGH, 16), legs);
-      hip.add(mesh(b, M.matte));
+      hip.add(mesh(b, M.people));
       b = new K.Bag();
       b.add(K.limb(0.0575, 0.042, SHIN - 0.02, 12), legs);
-      kn.add(mesh(b, M.matte));
+      kn.add(mesh(b, M.people));
       b = new K.Bag();
       b.add(
         loft(
@@ -438,7 +443,7 @@
         ),
         shoe,
       );
-      an.add(mesh(b, M.matte));
+      an.add(mesh(b, M.people));
       return { s, hip, kn, an };
     });
     root.scale.setScalar(tall);

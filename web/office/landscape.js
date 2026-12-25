@@ -52,6 +52,88 @@
 
   // Light from the office on the lawn: the outline of the room, and its colour.
   const spill = { uRect: { value: new THREE.Vector4() }, uSpill: { value: new THREE.Color(0, 0, 0) } };
+  // What plants do to the ground: a dark foot under each of them (red), and the shadow of the crowns that stand too
+  // far out for the shadow map (green). Painted once per planting and per mood.
+  const AREA = { x: -132, z: -128, w: 264, h: 240, px: 1024 },
+    shade = {
+      uShade: { value: null },
+      uArea: { value: new THREE.Vector4(AREA.x, AREA.z, 1 / AREA.w, 1 / AREA.h) },
+      uCast: { value: 1 },
+    },
+    // foot: radius of the dark ground; crown: radius and height of the middle; slim: narrower than it is tall
+    FORMS = {
+      linden: { foot: 2.6, crown: 3.3, high: 6 },
+      maple: { foot: 2.4, crown: 2.8, high: 5 },
+      birch: { foot: 1.3, crown: 1.7, high: 5.4, tall: 2.6 },
+      spruce: { foot: 2, crown: 1.7, high: 4.2, tall: 3.6 },
+      willow: { foot: 3.6, crown: 3.8, high: 3.4 },
+      poplar: { foot: 1.1, crown: 1, high: 6.5, tall: 5 },
+      shrub: { foot: 1.65, crown: 1.25, high: 0.7 },
+    };
+  function paintShade(plants, sun) {
+    const cv = shade.canvas || (shade.canvas = document.createElement("canvas"));
+    cv.width = cv.height = AREA.px;
+    const g = cv.getContext("2d"),
+      kx = AREA.px / AREA.w,
+      kz = AREA.px / AREA.h,
+      dab = (x, z, rx, rz, turn, colour, hard) => {
+        g.save();
+        g.translate((x - AREA.x) * kx, (z - AREA.z) * kz);
+        g.scale(kx, kz);
+        g.rotate(turn);
+        g.scale(rx, rz);
+        const f = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+        f.addColorStop(0, `rgba(${colour},1)`);
+        f.addColorStop(hard, `rgba(${colour},.8)`);
+        f.addColorStop(1, `rgba(${colour},0)`);
+        g.fillStyle = f;
+        g.fillRect(-1, -1, 2, 2);
+        g.restore();
+      };
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, AREA.px, AREA.px);
+    g.globalCompositeOperation = "lighter";
+    const flat = Math.hypot(sun.x, sun.z),
+      dx = -sun.x / flat,
+      dz = -sun.z / flat,
+      reach = Math.min(2.2, flat / sun.y),
+      turn = Math.atan2(dz, dx);
+    plants.forEach(([kind, x, z, s]) => {
+      const f = FORMS[kind],
+        far = f.high * s * reach;
+      dab(x, z, f.foot * s, f.foot * s, 0, "255,0,0", 0.25);
+      if (far > 2) dab(x + (dx * far) / 2, z + (dz * far) / 2, far / 2, 0.24 * s, turn, "0,200,0", 0.8);
+      dab(
+        x + dx * far,
+        z + dz * far,
+        (f.crown + (f.tall || 0) * reach * 0.7) * s * 1.08,
+        f.crown * s * 1.08,
+        turn,
+        "0,255,0",
+        0.72,
+      );
+    });
+    if (!shade.uShade.value) {
+      shade.uShade.value = new THREE.CanvasTexture(cv);
+      shade.uShade.value.flipY = false;
+      shade.uShade.value.anisotropy = 4;
+    }
+    shade.uShade.value.needsUpdate = true;
+  }
+  // The ground is lit by the sun through both: the shadow map near the office, the painted shadows beyond it. Under
+  // water both fade within a hand's depth, or the shadow of the jetty would draw a hard line on the lake bed.
+  const groundLight = () => {
+    const chunk = THREE.ShaderChunk.lights_fragment_begin,
+      call =
+        /directLight\.color \*= all\( bvec2\( directLight\.visible, receiveShadow \) \) \? getShadow\( (directionalShadowMap[^;]*?) \) : 1\.0;/;
+    if (!call.test(chunk)) return "#include <lights_fragment_begin>";
+    return chunk.replace(
+      call,
+      `{ vec3 at = vDirectionalShadowCoord[ i ].xyz / vDirectionalShadowCoord[ i ].w; vec2 rim = abs(at.xy - .5) * 2.;
+        float lit = mix(getShadow( $1 ), 1. - painted.g * uCast, smoothstep(.9, 1., max(rim.x, rim.y)));
+        directLight.color *= mix(lit, 1., smoothstep(.02, .34, ${WATER.toFixed(2)} - vHigh)); }`,
+    );
+  };
   function terrain(detail) {
     // Rows follow the two shorelines, so the water meets the bank along a clean curve.
     const near = [
@@ -110,14 +192,14 @@
     g.computeVertexNormals();
     const soil = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: detail });
     soil.onBeforeCompile = (q) => {
-      Object.assign(q.uniforms, spill);
+      Object.assign(q.uniforms, spill, shade);
       q.vertexShader = q.vertexShader
         .replace("#include <common>", "#include <common>\nvarying float vHigh;")
         .replace("#include <begin_vertex>", "#include <begin_vertex>\nvHigh = position.y;");
       q.fragmentShader = q.fragmentShader
         .replace(
           "#include <common>",
-          "#include <common>\nvarying float vHigh; uniform vec4 uRect; uniform vec3 uSpill;",
+          "#include <common>\nvarying float vHigh; uniform vec4 uRect, uArea; uniform vec3 uSpill; uniform sampler2D uShade; uniform float uCast; vec2 painted;",
         )
         .replace(
           "#include <aomap_fragment>",
@@ -129,9 +211,11 @@
         .replace(
           "#include <map_fragment>",
           `#include <map_fragment>
+          painted = texture2D(uShade, (vUv * 5.2 - uArea.xy) * uArea.zw).rg; diffuseColor.rgb *= 1. - .62 * painted.r;
           // the bank stays dark and damp just above the water, with an uneven upper edge
           { float grain = texture2D(map, vUv * .37).r - .42; diffuseColor.rgb *= mix(vec3(1.), vec3(.42, .43, .46), smoothstep(.2, .02, vHigh - (${WATER.toFixed(2)}) + grain * .7)); }`,
-        );
+        )
+        .replace("#include <lights_fragment_begin>", groundLight());
     };
     const m = new THREE.Mesh(g, soil);
     m.receiveShadow = true;
@@ -413,6 +497,8 @@
   };
   // Leaves sway with the wind, keep the soft normals of the crown they belong to on both faces, let the
   // sun shine through, and dissolve when the tree stands between the camera and the office.
+  const DISSOLVE =
+    "float keep = smoothstep(uCut - 5., uCut, vAhead); if (keep < 1. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= keep) discard;";
   function foliage(map, o = {}) {
     const m = new THREE.MeshStandardMaterial({
       map,
@@ -440,7 +526,7 @@
         )
         .replace(
           "#include <alphatest_fragment>",
-          `{ float keep = smoothstep(uCut - 5., uCut, vAhead); if (keep < 1. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= keep) discard;
+          `{ ${DISSOLVE}
           vec2 tx = vUv * ${map.image.width.toFixed(1)}; float mip = max(0., .5 * log2(max(dot(dFdx(tx), dFdx(tx)), dot(dFdy(tx), dFdy(tx)))));
           diffuseColor.a *= 1. + mip * .3;
           // a leaf card seen edge-on is only a smear: let it thin out
@@ -456,6 +542,22 @@
               reflectedLight.directSpecular *= .12; reflectedLight.indirectSpecular *= .25; }
           #endif`,
         );
+    };
+    return m;
+  }
+  // Trunk and limbs go away together with the leaves when the tree stands in the way.
+  function withdraw(m) {
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, wind);
+      s.vertexShader = s.vertexShader
+        .replace("#include <common>", "#include <common>\nuniform vec3 uEye, uFwd; varying float vAhead;")
+        .replace(
+          "#include <project_vertex>",
+          "#include <project_vertex>\n#ifdef USE_INSTANCING\n vAhead = dot((modelMatrix * instanceMatrix * vec4(0.,0.,0.,1.)).xyz - uEye, uFwd);\n#else\n vAhead = 1e4;\n#endif",
+        );
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform float uCut; varying float vAhead;")
+        .replace("#include <alphatest_fragment>", `{ ${DISSOLVE} }`);
     };
     return m;
   }
@@ -701,7 +803,21 @@
       per = lod ? 9 : 16;
       tint = kind === "linden" ? 0xe2e8dc : 0xd6d3a4;
       const top = V((r() - 0.5) * 0.5, H * 0.62, (r() - 0.5) * 0.5);
-      wood.add(K.tube(curve(V(0, -0.4, 0), top, 0), taper(H * 0.032, H * 0.012), lod ? 4 : 8), bark);
+      const stem = curve(V(0, -0.4, 0), top, 0),
+        wide = taper(H * 0.032, H * 0.012);
+      if (lod) wood.add(K.tube(stem, wide, 4), bark);
+      else {
+        // roots spread where the trunk meets the grass
+        const foot = [0.2, 0.27, 0.36, 0.5].map((t) => stem[0].clone().lerp(stem[1], t));
+        wood.add(
+          K.tube(
+            [stem[0], ...foot, ...stem.slice(1)],
+            [2.3, 1.6, 1.26, 1.08, 1].map((k) => k * wide[0]).concat(wide.slice(1)),
+            10,
+          ),
+          bark,
+        );
+      }
       const limbs = lod ? 7 : 9;
       for (let i = 0; i < limbs; i++) {
         const a = (i / limbs) * Math.PI * 2 + r() * 0.6,
@@ -753,20 +869,35 @@
       const top = V((r() - 0.5) * 0.9, H * 0.97, (r() - 0.5) * 0.9),
         trunk = curve(V(0, -0.4, 0), top, 0, 9),
         rad = taper(0.125, 0.02, 9);
-      wood.add(
-        K.tube(lod ? trunk.slice(0, 7) : trunk, lod ? rad.slice(0, 7) : rad, lod ? 4 : 7),
-        lod ? 0xb9b4a6 : bark,
-      );
+      if (lod) wood.add(K.tube(trunk.slice(0, 7), rad.slice(0, 7), 4), 0x8d897d);
+      else {
+        // The foot flares, and the white bark gives way to dark, cracked bark near the ground.
+        const foot = [0.36, 0.5, 0.62, 0.76, 0.9].map((t) => trunk[0].clone().lerp(trunk[1], t)),
+          stem = K.tube(
+            [trunk[0], ...foot, ...trunk.slice(1)],
+            [0.27, 0.22, 0.17, 0.148, 0.134, 0.126, ...rad.slice(1)],
+            10,
+          ),
+          at0 = stem.attributes.position,
+          tones = [];
+        for (let i = 0; i < at0.count; i++) {
+          const h = at0.getY(i),
+            t = smooth(0.05, 0.75, h + 0.3 * Math.sin(i * 2.7)) * 0.86 + 0.14;
+          tones.push(t, t * (0.96 + 0.04 * t), t * (0.9 + 0.1 * t));
+        }
+        stem.setAttribute("color", new THREE.Float32BufferAttribute(tones, 3));
+        wood.add(stem, bark);
+      }
       if (!lod)
-        for (let i = 0; i < 60; i++) {
+        for (let i = 0; i < 80; i++) {
           const t = r() * 0.8,
             k = Math.min(8, (t * 9) | 0),
             p = trunk[k].clone().lerp(trunk[k + 1], t * 9 - k),
             rr = lerp(rad[k], rad[k + 1], t * 9 - k);
           {
             const a0 = r() * 6.28,
-              w0 = 0.5 + r() * 1.1,
-              hh = 0.008 + r() * 0.022,
+              w0 = i % 4 ? 0.5 + r() * 1.1 : 0.3 + r() * 0.5,
+              hh = i % 4 ? 0.008 + r() * 0.022 : 0.05 + r() * 0.08,
               band = new THREE.CylinderGeometry(rr + 0.003, rr + 0.004, hh, 6, 1, true, a0, w0);
             wood.add(band, 0x2d2a26, at(p.x, p.y, p.z));
           }
@@ -1112,7 +1243,7 @@
   }
   // Boulders and stones along the water: a few smooth, slightly squashed shapes.
   function stone(seed) {
-    const g = new THREE.SphereGeometry(1, 14, 10),
+    const g = new THREE.SphereGeometry(1, 30, 20),
       p = g.attributes.position,
       r = rng(seed),
       k = [r() * 6, r() * 6, r() * 6];
@@ -1128,6 +1259,15 @@
       p.setXYZ(i, x * w, y * w * 0.62, z * w * 0.85);
     }
     g.computeVertexNormals();
+    // the first and last columns meet along a seam: give them the same normal
+    const n = g.attributes.normal;
+    for (let j = 0; j <= 20; j++) {
+      const a = j * 31,
+        b = a + 30,
+        v = V(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize();
+      n.setXYZ(a, v.x, v.y, v.z);
+      n.setXYZ(b, v.x, v.y, v.z);
+    }
     return g;
   }
 
@@ -1185,7 +1325,7 @@
         this.leafMaterials.push(m);
         return m;
       };
-      const bark = (this.bark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })),
+      const bark = (this.bark = withdraw(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }))),
         M = {
           linden: mat(broad, { edge: 0.42 }),
           maple: mat(broad, { edge: 0.42 }),
@@ -1206,6 +1346,8 @@
       D.maple = D.linden;
       D.poplar = D.shrub = D.birch;
       this.kinds = {};
+      this.planted = [];
+      this.growth = [];
       const plan = [
           ["linden", 101, 40],
           ["linden", 207, 40],
@@ -1288,6 +1430,25 @@
       this.leafMaterials.push(reed);
       const rock = new THREE.MeshStandardMaterial({ roughness: 0.9 }),
         q = rng(53);
+      // speckled stone, dark and glossy where the lake wets it
+      rock.onBeforeCompile = (s) => {
+        s.uniforms.uNoise = this.sky.uNoise;
+        s.vertexShader = s.vertexShader
+          .replace("#include <common>", "#include <common>\nvarying vec3 vAt;")
+          .replace(
+            "#include <project_vertex>",
+            "#include <project_vertex>\nvAt = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;",
+          );
+        s.fragmentShader = s.fragmentShader
+          .replace("#include <common>", "#include <common>\nvarying vec3 vAt; uniform sampler2D uNoise; float wet;")
+          .replace(
+            "#include <map_fragment>",
+            `float speck = texture2D(uNoise, vAt.xz * 1.9 + vAt.y * .7).r * .6 + texture2D(uNoise, vAt.zy * 5.3 + vAt.x).r * .4;
+            wet = smoothstep(.13, .05, vAt.y - (${WATER.toFixed(2)}) + (speck - .5) * .1);
+            diffuseColor.rgb *= (.72 + .56 * speck) * mix(1., .42, wet);`,
+          )
+          .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(roughness, .35, wet);");
+      };
       this.rocks = [71, 72, 73].map((seed) => {
         const m = new THREE.InstancedMesh(stone(seed), rock, 150);
         for (let i = 0; i < 150; i++) {
@@ -1316,6 +1477,7 @@
         k = list[Math.abs(Math.round(x * 7 + z * 3)) % list.length];
       if (k.n >= k.max) return;
       const m = this.place(x, z, s, ry);
+      this.planted.push([kind, x, z, s]);
       k.wood.setMatrixAt(k.n, m);
       k.leaves.setMatrixAt(k.n, m);
       k.n++;
@@ -1326,6 +1488,7 @@
         name = row + (x < -70 ? 0 : x < 0 ? 1 : x < 70 ? 2 : 3),
         g = (this.regions[name] = this.regions[name] || {});
       (g[kind] = g[kind] || []).push(this.place(x, z, s, ry).clone());
+      this.growth.push([kind, x, z, s]);
     }
     farBank() {
       const r = rng(77);
@@ -1381,6 +1544,7 @@
     plantAround(L) {
       spill.uRect.value.set(L.minX, L.minZ - 1.5, L.maxX, L.maxZ);
       const near = Object.values(this.kinds).flat();
+      this.planted = [];
       near.forEach((k) => {
         k.n = 0;
         k.wood.count = k.leaves.count = 0;
@@ -1419,6 +1583,7 @@
         if (Math.sin(x * 0.09) + Math.sin(z * 0.11 + 1) < -0.5) continue;
         add(q < 0.32 ? "linden" : q < 0.58 ? "maple" : q < 0.8 ? "birch" : "spruce", x, z, 0.72 + r() * 0.42, 5.5);
       }
+      this.shadeGround();
       near.forEach((k) => {
         k.wood.instanceMatrix.needsUpdate = k.leaves.instanceMatrix.needsUpdate = true;
       });
@@ -1438,8 +1603,14 @@
       this.reeds.count = n;
       this.reeds.instanceMatrix.needsUpdate = true;
     }
+    shadeGround() {
+      if (this.sun) paintShade(this.growth.concat(this.planted), this.sun);
+    }
     mood(m) {
       const s = this.sky;
+      this.sun = m.keyDir || m.sunDir;
+      shade.uCast.value = m.keyDir ? 0.5 : 0.92;
+      this.shadeGround();
       s.uZenith.value.fromArray(m.zenith);
       s.uHorizon.value.fromArray(m.horizon);
       s.uGlow.value.fromArray(m.glow);

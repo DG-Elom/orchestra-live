@@ -142,6 +142,21 @@
       }),
       { repeat: true },
     );
+  // People keep a little light on the side that faces the camera, or a face with its back to the lamps goes black.
+  const lifted = (m) => {
+    m.userData.fill = { value: 0 };
+    m.onBeforeCompile = (s) => {
+      s.uniforms.uFill = m.userData.fill;
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform float uFill;")
+        .replace(
+          "#include <aomap_fragment>",
+          `#include <aomap_fragment>
+          reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1., .84, .68) * uFill * (.3 + .7 * clamp(dot(normal, normalize(vViewPosition)), 0., 1.));`,
+        );
+    };
+    return m;
+  };
   // Soft contact shadows: a blurred rounded square multiplied onto the floor.
   const contact = () =>
     K.texture(
@@ -234,6 +249,7 @@
     const S = (o) => new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true }, o)),
       M = {
         matte: S({ roughness: 0.78 }),
+        people: lifted(S({ roughness: 0.78 })),
         wood: S({ roughness: 0.62, map: woodGrain() }),
         metal: S({ roughness: 0.38, metalness: 0.75 }),
         fabric: S({ roughness: 0.96, map: weave() }),
@@ -747,59 +763,124 @@
       B.metal.add(K.ring, INK, at(x, 0.24, z, Math.PI / 2, 0, 0, 0.158));
       F.shade(B, x, z, 0.8, 0.8);
     },
+    // A clinker dinghy: a raked stem, a flat transom, and a floor above the waterline so the lake stays outside.
     rowboat(B) {
-      const g = new THREE.BufferGeometry(),
-        P = [],
-        I = [],
-        n = 14,
-        m = 8;
-      for (const inner of [0, 1])
-        for (let i = 0; i <= n; i++)
-          for (let j = 0; j <= m; j++) {
-            const t = i / n,
-              a = (j / m) * Math.PI,
-              w = 0.62 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9)), 0.62) * (inner ? 0.93 : 1),
-              sheer = 0.12 * Math.pow(Math.abs(t * 2 - 1), 2);
-            P.push(
-              -Math.cos(a) * w,
-              -Math.pow(Math.sin(a), 0.7) * (0.42 - 0.18 * Math.pow(t * 2 - 1, 2)) * (inner ? 0.86 : 1) + 0.3 + sheer,
-              (t - 0.5) * 3.3 * (inner ? 0.97 : 1),
-            );
-          }
-      const o = (n + 1) * (m + 1);
-      for (let i = 0; i < n; i++)
-        for (let j = 0; j < m; j++) {
-          const a = i * (m + 1) + j,
-            b = a + 1,
-            c = a + m + 1;
-          I.push(a, b, c, b, c + 1, c, o + a, o + c, o + b, o + b, o + c, o + c + 1);
-        }
-      g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
-      g.setIndex(I);
-      g.computeVertexNormals();
-      g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2));
-      B.wood.add(g, 0xc9d3cf, undefined, { grain: 0.8 });
-      for (const s of [-1, 1])
-        for (let i = 0; i < n; i++) {
-          const q = (k) => {
-            const t = k / n,
-              w = 0.62 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9)), 0.62);
-            return new THREE.Vector3(s * w, 0.31 + 0.12 * Math.pow(Math.abs(t * 2 - 1), 2), (t - 0.5) * 3.3);
-          };
-          B.wood.add(K.tube([q(i), q(i + 1)], [0.025, 0.025], 6), WALNUT);
-        }
-      for (const z of [-0.75, 0.05, 0.85]) B.wood.add(rbox(1.08, 0.03, 0.24, 0.01), OAK, at(0, 0.2, z), { grain: 0.9 });
+      const LEN = 3.5,
+        n = 22,
+        m = 14,
+        half = (t) => 0.63 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.02 + t * 0.66)), 0.8) + 0.012,
+        sheer = (t) => 0.36 + 0.2 * Math.pow(1 - t, 2.4) + 0.05 * t * t,
+        keel = (t) => -0.13 + 0.26 * Math.pow(1 - t, 5) + 0.07 * t * t * t,
+        long = (t, y) => (t - 0.5) * LEN + 0.34 * Math.pow(1 - t, 3) * (1 - (y - keel(t)) / (sheer(t) - keel(t))),
+        // How far from the middle the side of the boat is, at height y.
+        side = (t, y) => {
+          const q = K.clamp((sheer(t) - y) / (sheer(t) - keel(t)), 0, 1);
+          return half(t) * Math.sqrt(1 - Math.pow(q, 2 / 0.62));
+        },
+        shell = (inner) => {
+          const g = new THREE.BufferGeometry(),
+            P = [],
+            I = [];
+          for (let i = 0; i <= n; i++)
+            for (let j = 0; j <= m; j++) {
+              const t = i / n,
+                a = (j / m) * Math.PI,
+                w = Math.max(0.002, half(t) - (inner ? 0.035 : 0)),
+                y = sheer(t) - Math.pow(Math.sin(a), 0.62) * (sheer(t) - keel(t));
+              P.push(-Math.cos(a) * w, inner ? Math.max(y, 0.05) : y, long(t, y) + (inner ? 0.03 * (1 - 2 * t) : 0));
+            }
+          for (let i = 0; i < n; i++)
+            for (let j = 0; j < m; j++) {
+              const a = i * (m + 1) + j,
+                b = a + 1,
+                c = a + m + 1;
+              if (inner) I.push(a, c, b, b, c, c + 1);
+              else I.push(a, b, c, b, c + 1, c);
+            }
+          // the transom closes the stern
+          const o = P.length / 3,
+            e = n * (m + 1);
+          for (let j = 0; j <= m; j++) P.push(P[(e + j) * 3], P[(e + j) * 3 + 1], P[(e + j) * 3 + 2]);
+          for (let j = 1; j < m; j++) inner ? I.push(o, o + j + 1, o + j) : I.push(o, o + j, o + j + 1);
+          g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+          g.setIndex(I);
+          g.computeVertexNormals();
+          g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2));
+          return g;
+        },
+        rail = (t, s, dy = 0, dx = 0) => new THREE.Vector3(s * (half(t) + dx), sheer(t) + dy, long(t, sheer(t)));
+      B.wood.add(shell(false), 0xe4e2d8, undefined, { grain: 0.8 });
+      B.wood.add(shell(true), 0xb98f62, undefined, { grain: 0.8 });
+      // laps of the planking, gunwale, and the cap of the transom
+      for (const s of [-1, 1]) {
+        const run = (f, r, c) => {
+          const pts = [];
+          for (let i = 0; i <= n; i++) pts.push(f(i / n));
+          B.wood.add(
+            K.tube(
+              pts,
+              pts.map(() => r),
+              6,
+            ),
+            c,
+          );
+        };
+        run((t) => rail(t, s, 0.004, -0.012), 0.027, WALNUT);
+        for (const k of [0.3, 0.56])
+          run(
+            (t) => {
+              const y = sheer(t) - k * (sheer(t) - keel(t));
+              return new THREE.Vector3(s * (side(t, y) + 0.001), y, long(t, y));
+            },
+            0.008,
+            0xcfccbf,
+          );
+      }
+      B.wood.add(K.tube([rail(1, -1, 0.004), rail(1, 1, 0.004)], [0.03, 0.03], 6), WALNUT);
+      B.wood.add(K.tube([rail(0, 0, 0.05), new THREE.Vector3(0, keel(0), long(0, keel(0)))], [0.03, 0.022], 6), WALNUT);
+      // floorboards, and seats cut to the width of the hull
+      for (let i = -2; i <= 2; i++)
+        B.wood.add(rbox(0.13, 0.014, 2.1 - Math.abs(i) * 0.24, 0.004), 0xa87c50, at(i * 0.142, 0.062, 0.28), {
+          grain: 0.8,
+          along: "z",
+        });
+      for (const [z, d] of [
+        [-0.72, 0.22],
+        [0.22, 0.26],
+        [1.36, 0.42],
+      ])
+        B.wood.add(rbox(2 * side(z / LEN + 0.5, 0.25) - 0.075, 0.028, d, 0.008), OAK, at(0, 0.25, z), { grain: 0.9 });
+      // oars laid along the seats, rowlocks, and the line to the jetty
       for (const s of [-1, 1]) {
         B.wood.add(
-          K.tube(
-            [new THREE.Vector3(s * 0.15, 0.24, -1.15), new THREE.Vector3(s * 0.24, 0.24, 0.75)],
-            [0.018, 0.018],
-            6,
-          ),
-          OAK,
+          K.tube([new THREE.Vector3(s * 0.2, 0.29, 1.25), new THREE.Vector3(s * 0.12, 0.29, -0.62)], [0.02, 0.016], 7),
+          0xd9b27c,
         );
-        B.wood.add(rbox(0.12, 0.02, 0.44, 0.01), OAK, at(s * 0.25, 0.24, 0.94, 0, s * 0.05, 0));
+        B.wood.add(rbox(0.115, 0.016, 0.44, 0.008), 0xd9b27c, at(s * 0.108, 0.29, -0.8, 0, s * 0.043, 0));
+        const lock = rail(0.52, s, 0.05);
+        B.metal.add(
+          new THREE.TorusGeometry(0.03, 0.007, 5, 12),
+          0x8f8a7c,
+          at(lock.x, lock.y, lock.z, 0, Math.PI / 2, 0),
+        );
       }
+      const bow = rail(0, 0, 0.03),
+        post = new THREE.Vector3(-0.72, -0.02 - K.WATER, -2.36),
+        rope = [];
+      for (let i = 0; i <= 10; i++) {
+        const p = bow.clone().lerp(post, i / 10);
+        p.y -= 0.2 * Math.sin((Math.PI * i) / 10);
+        rope.push(p);
+      }
+      B.matte.add(
+        K.tube(
+          rope,
+          rope.map(() => 0.011),
+          5,
+        ),
+        0xcdbb95,
+      );
+      B.matte.add(new THREE.TorusGeometry(0.093, 0.013, 5, 16), 0xcdbb95, at(-0.81, post.y, -2.35, Math.PI / 2, 0, 0));
     },
   };
   function sharedShapes() {
@@ -1162,9 +1243,11 @@
       F.keyboard(B, 0, 0.14);
       F.papers(B, w / 2 - 0.3, 0.12, r);
       F.mug(B, -w / 2 + 0.3, 0.754, 0.16, [0xf7f4ee, CLAY, SAGE, 0x2f5d73, MUSTARD][h % 5]);
-      if (h % 4 === 0 || big) F.plant(B, w / 2 - 0.18, back - 0.02, 0.4, h % 89, { desk: true, y: 0.754 });
-      else if (h % 4 === 1) F.books(B, w / 2 - 0.36, 0.754, back - 0.06, 0.2, r);
-      F.deskLamp(B, -w / 2 + 0.16, back, -1);
+      if (h % 4 === 0 || big) F.plant(B, w / 2 - 0.38, back - 0.02, 0.4, h % 89, { desk: true, y: 0.754 });
+      else if (h % 4 === 1) F.books(B, w / 2 - 0.5, 0.754, back - 0.06, 0.2, r);
+      // With two screens the left corner is taken: the lamp moves to the right one, and leans over the papers.
+      const two = h % 3 === 1 || big;
+      F.deskLamp(B, two ? w / 2 - 0.15 : -w / 2 + 0.16, two ? back - 0.06 : back, two ? 1 : -1);
       pour(B, this.M, g);
       const mat = K.makeScreen(this.M),
         sh = mw * 0.58;
