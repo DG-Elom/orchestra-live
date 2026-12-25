@@ -291,14 +291,28 @@
         goal.yaw = y;
       }
     }
-    const k = 1 - Math.exp(-dt * (present ? 1.7 : 6));
-    target.lerp(goal.target, k);
-    view.dist = lerp(view.dist, goal.dist, k);
-    view.yaw = angLerp(view.yaw, goal.yaw, k);
-    view.pitch = lerp(view.pitch, goal.pitch, k);
-    view.ox = lerp(view.ox, off.x, k);
-    view.oy = lerp(view.oy, off.y, k);
+    for (const axis of ["x", "y", "z"]) target[axis] = follow(axis, target[axis], goal.target[axis], dt);
+    view.dist = follow("dist", view.dist, goal.dist, dt);
+    view.yaw = follow("yaw", view.yaw, angLerp(view.yaw, goal.yaw, 1), dt);
+    view.pitch = follow("pitch", view.pitch, goal.pitch, dt);
+    view.ox = follow("ox", view.ox, off.x, dt);
+    view.oy = follow("oy", view.oy, off.y, dt);
     place();
+  }
+  // Under the hand the camera answers at once. In presentation it hangs on a damped spring: it gathers speed and
+  // slows down, where a plain follow starts with a jerk each time somebody sets off.
+  const speed = {};
+  function follow(key, from, to, dt) {
+    if (!present) {
+      speed[key] = 0;
+      return lerp(from, to, 1 - Math.exp(-dt * 6));
+    }
+    const w = 2.8,
+      gap = from - to,
+      push = (speed[key] || 0) + w * gap,
+      fade = Math.exp(-w * dt);
+    speed[key] = (speed[key] || 0) * fade - w * push * dt * fade;
+    return to + (gap + push * dt) * fade;
   }
   function place() {
     const c = Math.cos(view.pitch);
