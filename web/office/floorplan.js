@@ -5,6 +5,7 @@
   const SPACING = 2.95,
     PITCH = 4.05,
     AISLE = 2.2,
+    BEHIND = 1.62, // just clear of the chairs of a row, even rolled back
     LANE = 0.3,
     USER_Z = -12.2,
     ROOT_Z = -6.8,
@@ -187,25 +188,33 @@
   }
   // Leaves the desk sideways, so nobody walks through their own chair.
   const seat = (d) => ({ x: d.x, z: d.z + K.SEAT + 0.1 });
-  function exit(P, d, towards) {
+  function exit(P, d, towards, level = AISLE) {
     const h = 0.72,
       right = d.x + h < P.L.maxX - 0.8,
       s = towards < d.x - 0.05 || !right ? -1 : 1;
-    return [seat(d), { x: d.x + s * h, z: d.z + 1.12, fixed: true }, { x: d.x + s * h, z: d.z + AISLE }];
+    return [seat(d), { x: d.x + s * h, z: d.z + 1.12, fixed: true }, { x: d.x + s * h, z: d.z + level }];
   }
   // from: a desk. to: a desk plus the spot where the visitor stands.
+  // The aisle of a row lies behind it. Someone heading for the rows in front, or coming from them, has no business
+  // going all the way there: that would be a walk to the middle of the aisle and a turn on the heel.
   function route(P, from, to, spot) {
     const cross = crossings(P, from.row, from.x, to.row, spot.x),
       first = cross.length ? cross[0].x : spot.x,
-      out = exit(P, from, first),
-      pts = out.slice();
-    let z = from.z + AISLE;
-    cross.forEach((c) => {
+      forth = to.row < from.row,
+      beside = forth && Math.abs(first - from.x) < 1.9,
+      level = beside ? 1.2 : forth ? BEHIND : AISLE,
+      pts = exit(P, from, first, level).slice(0, beside ? 2 : 3);
+    let z = from.z + level;
+    cross.forEach((c, i) => {
       pts.push({ x: c.x, z });
       z = c.to;
-      pts.push({ x: c.x, z });
+      if (to.row > from.row && i === cross.length - 1) {
+        if (Math.abs(c.x - spot.x) < 0.9) return;
+        z = Math.max(spot.z, to.z + BEHIND);
+        pts.push({ x: c.x, z }, { x: spot.x, z });
+      } else pts.push({ x: c.x, z });
     });
-    pts.push({ x: spot.x, z: to.z + AISLE });
+    if (to.row <= from.row) pts.push({ x: spot.x, z: to.z + AISLE });
     pts.push({ x: spot.x, z: spot.z });
     return track(round(lanes(pts)));
   }
