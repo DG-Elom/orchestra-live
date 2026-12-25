@@ -12,29 +12,31 @@
 :root[data-theme="dark"]{--bg:#1c1b19;--card:#262522;--ink:#ecebe6;--mute:#b0afa8;--line:#3a3935;--user:#b4b2a9;--launch:#a59ef0;--msg:#f0a640;--report:#3cc497;--work:#3cc497;--wait:#f97066;--done:#6fa8e0}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{display:flex;align-items:center;gap:8px 12px;padding:9px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;flex:none}
 header h1{font-size:17px;font-weight:650;margin:0}
 #live{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
 #live i{width:8px;height:8px;border-radius:50%;background:#999}#live.on i{background:var(--work);animation:pulse 1.4s infinite}
 .stats{display:flex;gap:12px;font-size:12px;color:var(--mute)}.stats b{color:var(--ink);font-weight:650}
 .sp{flex:1}
-.btn{font:13px inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:7px;min-height:34px;font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:0 12px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn svg{width:15px;height:15px;flex:none;min-width:0;display:block}
 .btn:hover{border-color:var(--launch)}.btn.accent{color:var(--launch);font-weight:600}
-main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);height:calc(100vh - 51px)}
-@media (max-width:900px){main{grid-template-columns:1fr;height:auto}#graph{border-right:0;border-bottom:1px solid var(--line);max-height:60vh}}
-#graph{padding:8px;overflow:auto;border-right:1px solid var(--line)}
-svg{display:block;min-width:100%;height:auto}
-.nd rect{fill:var(--card);stroke:var(--line);stroke-width:1.2}.nd.sel rect{stroke:var(--ink);stroke-width:2}
-.nd text{fill:var(--ink)}.nd .sub{fill:var(--mute);font-size:15px}.nd .num{font-weight:700;font-size:18px}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);flex:1;min-height:0}
+@media (max-width:900px){body{height:auto;min-height:100vh}main{grid-template-columns:minmax(0,1fr);flex:none}#graph{border-right:0;border-bottom:1px solid var(--line);max-height:58vh}main>#side{display:contents}main #decisions{order:-1;max-height:none}header .sp{display:none}header .stats{order:9;width:100%}header [data-theme-btn]{margin-left:auto}#live span{position:absolute;clip-path:inset(50%)}[data-theme-btn] span{position:absolute;clip-path:inset(50%)}#filters button,.dc button,#composer button{min-height:38px;padding-inline:13px}.dc input,#composer input{min-height:38px}}
+#graph{display:flex;flex-direction:column;overflow:auto;border-right:1px solid var(--line)}
+#svg{display:block;flex:none;margin:auto}
+.nd rect{fill:var(--card);stroke:var(--line);stroke-width:1}.nd:hover rect{stroke:var(--mute)}.nd.sel rect{stroke:var(--ink);stroke-width:2}
+.nd text{fill:var(--ink);font-size:12px}.nd .sub{fill:var(--mute)}.nd .num{font-weight:650;font-size:13px}.nd.needs .sub{fill:var(--wait);font-weight:600}
 .nd{cursor:pointer}.nd:focus{outline:none}.nd:focus-visible rect{stroke:var(--focus);stroke-width:3}
-.nd.proposed rect{stroke-dasharray:5 4}.nd.flash rect{stroke:var(--msg);stroke-width:3}.nd.needs rect{stroke:var(--wait);stroke-width:2}
+.nd.proposed rect{stroke-dasharray:5 4}.nd.flash rect{stroke:var(--msg);stroke-width:3}.nd.needs rect{stroke:var(--wait);stroke-width:1.5}
 .edge{stroke:var(--line);stroke-width:1.4;fill:none}
 .dot-working{fill:var(--work)}.dot-idle{fill:#a3a29b}.dot-needs{fill:var(--wait)}.dot-done{fill:var(--done)}.dot-proposed{fill:none;stroke:#a3a29b;stroke-width:2}
 .pulse{animation:pulse 1.4s infinite}@keyframes pulse{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.pulse,#live.on i{animation:none}.ev.new{animation:none}}
 #side{display:flex;flex-direction:column;min-height:0}
 #filters{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line)}
-#filters button{font:12px inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:3px 10px;cursor:pointer}
+#filters button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:3px 10px;cursor:pointer}
 #filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #feed{overflow:auto;padding:6px 14px 40px;flex:1;margin:0;list-style:none}
 .ev{border-left:3px solid var(--line);padding:6px 10px;margin:8px 0;background:var(--card);border-radius:0 6px 6px 0}
@@ -51,13 +53,14 @@ svg{display:block;min-width:100%;height:auto}
 .dc.sent{border-color:var(--launch);border-style:dashed}.dc .note{font-size:12px;color:var(--launch);margin-top:6px}.dc.gone{border-color:var(--work);opacity:0;transition:opacity 1.2s 1s}
 .dc .q{font-weight:600;margin:2px 0 6px}.dc .who{font-size:12px;color:var(--mute)}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.dc button,#composer button{font:12px inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
+.dc button,#composer button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
 .dc button.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.dc input,#composer input{flex:1;min-width:140px;font:13px inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.dc input,#composer input{flex:1;min-width:140px;font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 #composer{display:flex;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line)}#composer:empty{display:none}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100vw - 32px)}#toast.on{opacity:1}
-#legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);padding:4px 12px 10px}
-#legend span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle;background:var(--c)}
+#legend{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--mute);padding:8px 16px 11px;flex:none;position:sticky;left:0;bottom:0;background:var(--bg)}
+#legend b{font-weight:400}#legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--c);box-shadow:inset 0 0 0 1.5px var(--b,transparent)}
+#legend span:not(.s)::before{content:"";display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle;background:var(--c)}
 #empty{padding:40px;color:var(--mute);text-align:center}
 </style>
 <script src="/common.js"></script>
@@ -67,12 +70,12 @@ svg{display:block;min-width:100%;height:auto}
 <span class="sp"></span>
 <div class="stats"><span><b id="s-sess">0</b> <span data-i18n="sessions">sessions</span></span><span><b id="s-msg">0</b> <span data-i18n="messages">messages</span></span><span><b id="s-work">0</b> <span data-i18n="active">active</span></span></div>
 <button class="btn" data-theme-btn type="button">◐ auto</button>
-<a class="btn accent" href="/office"><span aria-hidden="true">🏢 </span><span data-i18n="3D office">3D office</span></a></header>
+<a class="btn accent" href="/office"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8 13.8 5v6L8 14.2 2.2 11V5zM2.2 5 8 8.2 13.8 5M8 8.2v6"/></svg><span data-i18n="3D office">3D office</span></a></header>
 <main>
-<section id="graph" aria-label="Session graph"><svg id="svg" viewBox="0 0 1000 560" role="group"><g id="edges"></g><g id="nodes"></g><g id="dots" aria-hidden="true"></g></svg>
+<section id="graph" aria-label="Session graph"><svg id="svg" width="0" height="0" role="group"><g id="edges"></g><g id="nodes"></g><g id="dots" aria-hidden="true"></g></svg>
 <div id="empty" hidden data-i18n="Waiting for a session…">Waiting for a session…</div>
 <div id="legend"><span style="--c:var(--user)" data-i18n="you">you</span><span style="--c:var(--launch)" data-i18n="launch">launch</span><span style="--c:var(--msg)" data-i18n="message">message</span><span style="--c:var(--report)" data-i18n="report">report</span>
-<span style="--c:transparent" id="legend-states"></span></div></section>
+<span class="s"><i style="--c:var(--work)"></i><b data-i18n="working">working</b></span><span class="s"><i style="--c:var(--wait)"></i><b data-i18n="needs you">needs you</b></span><span class="s"><i style="--c:var(--done)"></i><b data-i18n="done">done</b></span><span class="s"><i style="--c:transparent;--b:#a3a29b"></i><b data-i18n="proposed">proposed</b></span></div></section>
 <section id="side"><div id="decisions" aria-live="polite"></div><div id="filters" role="toolbar"></div><div id="composer"></div><ol id="feed" role="log" aria-live="polite" aria-relevant="additions"></ol></section>
 <div id="toast" role="status" aria-live="assertive"></div>
 </main>
@@ -82,50 +85,57 @@ const COL={user:"var(--user)",launch:"var(--launch)",message:"var(--msg)",report
 const KIND={user:"user",launch:"launch",message:"message",report:"report",activity:"activity"};
 let filter=null,showAct=false,loaded=false;
 const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
-$("legend-states").textContent=`● ${t("working")} · ● ${t("needs you")} · ○ ${t("proposed")} · ${t("click = filter")}`;
 const POS={};
 function liveNodes(){return O.shown()}
 function layout(){
-  const root=M.root,kids={};liveNodes().forEach(n=>{if(n.id!==root){const p=O.parentOf(n);(kids[p]=kids[p]||[]).push(n.id)}});
+  Object.keys(POS).forEach(id=>delete POS[id]);const root=M.root,kids={};liveNodes().forEach(n=>{if(n.id!==root){const p=O.parentOf(n);(kids[p]=kids[p]||[]).push(n.id)}});
   Object.values(kids).forEach(a=>a.sort((x,y)=>((M.N[x].kind==="subagent")-(M.N[y].kind==="subagent"))||(M.N[x].num||99)-(M.N[y].num||99)));
+  // Read from left to right, at real size: names stay whole, and a big team scrolls instead of shrinking.
   const leaves=(id,d=0)=>d>20?1:(kids[id]||[]).length?kids[id].reduce((s,k)=>s+leaves(k,d+1),0):1;
-  // Narrow screens: an indented list, one session per row, instead of a wide tree.
-  const gw=$("graph").clientWidth-16;
-  if(gw<600){const rows=[];const walk=(id,d)=>{if(d>20)return;rows.push([id,d]);(kids[id]||[]).forEach(k=>walk(k,d+1))};if(root)walk(root,0);
-    const IND=18,maxD=rows.reduce((m,r)=>Math.max(m,r[1]),0),W=Math.max(gw,280),bw=Math.min(320,W-12-maxD*IND);
-    POS.user={x:6+Math.min(170,bw)/2,y:46,bw:Math.min(170,bw),compact:1};
-    rows.forEach(([id,d],i)=>{POS[id]={x:6+d*IND+bw/2,y:46+(i+1)*94,bw,compact:1}});
-    $("svg").setAttribute("viewBox",`0 0 ${W} ${46+rows.length*94+56}`);$("svg").style.minWidth="";return kids}
-  const total=Math.max(leaves(root),1),W=Math.max(1000,total*215),colW=W/total;let depth=1;
-  const place=(id,x0,d)=>{if(d>20)return;POS[id]={x:x0+leaves(id)*colW/2,y:170+d*170};depth=Math.max(depth,d);let x=x0;(kids[id]||[]).forEach(k=>{place(k,x,d+1);x+=leaves(k)*colW})};
-  if(root)place(root,0,0);POS.user={x:W/2,y:50};
-  $("svg").setAttribute("viewBox",`0 0 ${W} ${170+depth*170+70}`);$("svg").style.minWidth=Math.min(W,total*125)+"px";
+  const G=$("graph"),gw=G.clientWidth,gh=G.clientHeight-$("legend").offsetHeight,H=54,PAD=16;let w,h;
+  if(gw<600){   // narrow screens: an indented list, one session per row
+    const rows=[];const walk=(id,d)=>{if(d>20)return;rows.push([id,d]);(kids[id]||[]).forEach(k=>walk(k,d+1))};if(root)walk(root,0);
+    const IND=20,maxD=rows.reduce((m,r)=>Math.max(m,r[1]),0),bw=Math.min(340,gw-2*PAD-maxD*IND);w=gw;h=PAD*2+(rows.length+1)*(H+10)-10;
+    const put=(id,d,i)=>{POS[id]={x:PAD+d*IND+bw/2,y:PAD+H/2+i*(H+10),bw,h:H,compact:1}};put("user",0,0);rows.forEach(([id,d],i)=>put(id,d,i+1));
+  }else{
+    let depth=0;const deep=(id,d)=>{depth=Math.max(depth,d);if(d<20)(kids[id]||[]).forEach(k=>deep(k,d+1))};if(root)deep(root,0);
+    const n=root?leaves(root):1,gap=32,bw=Math.max(178,Math.min(250,(gw-2*PAD-gap*depth)/(depth+1))),pitch=Math.max(H+12,Math.min(H+42,(gh-2*PAD)/Math.max(n,3)));let row=0;
+    const place=(id,d)=>{if(d>20)return 0;const c=(kids[id]||[]).map(k=>place(k,d+1)),y=c.length?(c[0]+c[c.length-1])/2:pitch*(row+++.5);POS[id]={x:PAD+d*(bw+gap)+bw/2,y,bw,h:H};return y};
+    const ry=root?place(root,0):0,up=Math.max(0,H*1.5+34-ry);Object.keys(POS).forEach(id=>{if(id!=="user")POS[id].y+=PAD+up});
+    POS.user={x:PAD+bw/2,y:PAD+up+ry-H-34,bw,h:H};w=2*PAD+(depth+1)*bw+depth*gap;h=2*PAD+up+Math.max(row*pitch,ry+H/2);
+  }
+  const S=$("svg");S.setAttribute("viewBox",`0 0 ${w} ${h}`);S.setAttribute("width",w);S.setAttribute("height",h);
   return kids}
+// Text cut to the room it has, with an ellipsis; the full name stays in the tooltip.
+const ruler=document.createElement("canvas").getContext("2d");
+function fitText(text,width,font){text=String(text||"");ruler.font=font+" "+getComputedStyle(document.body).fontFamily;if(ruler.measureText(text).width<=width)return text;
+  let a=0,b=text.length;while(a<b){const m=(a+b+1)>>1;ruler.measureText(text.slice(0,m).trimEnd()+"…").width<=width?a=m:b=m-1}return text.slice(0,a).trimEnd()+"…"}
 function draw(){
   if(filter&&filter!=="user"&&!liveNodes().some(n=>n.id===filter))filter=null;   // the filtered session was archived
   const kids=layout(),E=$("edges"),G=$("nodes");E.innerHTML="";G.innerHTML="";$("empty").hidden=!!M.root;
-  const line=(a,b)=>{const A=POS[a],B=POS[b];if(!A||!B)return;const p=document.createElementNS(NS,"path"),ym=(A.y+B.y)/2;
-    if(A.compact){const ax=A.x-A.bw/2+9,bx=B.x-B.bw/2;p.setAttribute("d",bx>ax+2?`M${ax} ${A.y+40} V${B.y} H${bx}`:`M${A.x} ${A.y+40} V${B.y-40}`)}
-    else p.setAttribute("d",`M${A.x} ${A.y+40} C${A.x} ${ym},${B.x} ${ym},${B.x} ${B.y-40}`);p.setAttribute("class","edge");E.appendChild(p)};
+  const line=(a,b)=>{const A=POS[a],B=POS[b];if(!A||!B)return;const p=document.createElementNS(NS,"path"),al=A.x-A.bw/2,ar=A.x+A.bw/2,bl=B.x-B.bw/2,m=(ar+bl)/2;
+    p.setAttribute("d",A.compact&&bl>al+2?`M${al+10} ${A.y+A.h/2} V${B.y} H${bl}`:Math.abs(A.x-B.x)<2?`M${A.x} ${A.y+A.h/2} V${B.y-B.h/2}`:`M${ar} ${A.y} C${m} ${A.y} ${m} ${B.y} ${bl} ${B.y}`);
+    p.setAttribute("class","edge");p.dataset.a=a;p.dataset.b=b;E.appendChild(p)};
   if(M.root)line("user",M.root);Object.entries(kids).forEach(([p,a])=>a.forEach(k=>line(p,k)));
-  const box=(id,title,sub,st,w)=>{const P=POS[id];if(!P)return;const g=document.createElementNS(NS,"g"),n=M.N[id]||{},bw=P.bw||w||200;
+  const box=(id,title,sub,st)=>{const P=POS[id];if(!P)return;const g=document.createElementNS(NS,"g"),n=M.N[id]||{},x=P.x-P.bw/2,y=P.y-P.h/2;
     g.setAttribute("class",`nd ${st}${filter===id?" sel":""}`);g.dataset.id=id;
     g.setAttribute("tabindex","0");g.setAttribute("role","button");g.setAttribute("aria-pressed",filter===id?"true":"false");
     g.setAttribute("aria-label",`${label(id,true)}: ${sub}`);
-    g.innerHTML=`<title>${esc(n.title||title)}</title><rect x="${P.x-bw/2}" y="${P.y-40}" width="${bw}" height="80" rx="${n.kind==="subagent"?30:10}"/>
-    <circle cx="${P.x-bw/2+16}" cy="${P.y-19}" r="6" class="dot-${st} ${st==="working"?"pulse":""}"/>
-    <text x="${P.x-bw/2+30}" y="${P.y-13}" class="num">${esc(title.slice(0,Math.max(17,Math.floor((bw-40)/10))))}</text>
-    <text x="${P.x-bw/2+12}" y="${P.y+9}" class="sub">${esc(sub.slice(0,Math.max(22,Math.floor((bw-24)/7.5))))}</text>
-    <text x="${P.x-bw/2+12}" y="${P.y+29}" class="sub" data-age="${esc(id)}"></text>`;
+    g.innerHTML=`<title>${esc(n.title||title)}</title><rect x="${x}" y="${y}" width="${P.bw}" height="${P.h}" rx="${n.kind==="subagent"?P.h/2:10}"/>
+    <circle cx="${x+18}" cy="${y+19}" r="4.5" class="dot-${st} ${st==="working"?"pulse":""}"/>
+    <text x="${x+30}" y="${y+23.5}" class="num">${esc(fitText(title,P.bw-(n.kind==="subagent"?44:38),"650 13px"))}</text>
+    <text x="${x+30}" y="${y+41}" class="sub" data-age="${esc(id)}" data-sub="${esc(sub)}" data-w="${P.bw-44}">${esc(fitText(sub,P.bw-44,"12px"))}</text>`;
     const act=()=>{filter=filter===id?null:id;renderFeed();draw()};
     g.onclick=act;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();act()}};G.appendChild(g)};
-  box("user",t("You"),t("decides, approves"),"idle",170);
+  box("user",t("You"),t("decides, approves"),"idle");
   liveNodes().forEach(n=>{const st=stateOf(n.id);box(n.id,label(n.id),n.id===M.root?(n.title||t("this session")):(n.kind==="subagent"?(n.title||t("sub-agent")):t(STATE_TXT[st])),st)});
   tick();const live=liveNodes().filter(n=>n.id!==M.root);$("s-sess").textContent=live.length;$("s-work").textContent=live.filter(n=>stateOf(n.id)==="working").length;
-  renderFilters();const g=$("graph");if(!g.dataset.centered&&M.root){g.dataset.centered=1;g.scrollLeft=(g.scrollWidth-g.clientWidth)/2}}
+  renderFilters();const g=$("graph");if(!g.dataset.centered&&M.root){g.dataset.centered=1;g.scrollTop=(g.scrollHeight-g.clientHeight)/2;if(innerWidth<=900)g.scrollTop=0}}
 let resizeT;addEventListener("resize",()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{$("graph").dataset.centered="";draw()},150)});
-function tick(){document.querySelectorAll("[data-age]").forEach(el=>{const p=M.PULSE[el.dataset.age];if(!p||!p.at){el.textContent="";return}
-  el.textContent=ago(Math.max(0,Date.now()/1000-p.at))+(p.tool?` · ${p.tool.replace(/^mcp__[^_]+__/,"").slice(0,10)}`:"")})}
+function tick(){document.querySelectorAll("[data-age]").forEach(el=>{const p=M.PULSE[el.dataset.age],parts=[el.dataset.sub];if(p&&p.at){parts.push(ago(Math.max(0,Date.now()/1000-p.at)));if(p.tool&&stateOf(el.dataset.age)==="working")parts.push(p.tool.replace(/^mcp__[^_]+__/,""))}
+  // what does not fit goes first from the end: the tool, then the age, and only then the title itself
+  const w=+el.dataset.w,font=(stateOf(el.dataset.age)==="needs"?"600 ":"")+"12px";let text=fitText(parts.join(" · "),w,font);
+  while(parts.length>1&&text!==parts.join(" · ")){parts.pop();text=fitText(parts.join(" · "),w,font)}if(el.textContent!==text)el.textContent=text})}
 setInterval(tick,1000);setInterval(()=>{if(loaded)later()},10000);
 let fKey="";function renderFilters(){renderComposer();const nodes=liveNodes().sort((a,b)=>a.id===M.root?-1:b.id===M.root?1:(a.num||99)-(b.num||99));
   const key=filter+"|"+showAct+"|"+nodes.map(n=>n.id+label(n.id)).join();if(key===fKey)return;fKey=key;
@@ -139,9 +149,11 @@ $("feed").addEventListener("click",ev=>{const b=ev.target.closest("button.tg");i
 function visible(e){if(e.kind==="activity"&&!showAct)return false;if(!filter)return true;return[e.from,e.to,e.node].map(x=>x&&res(x)).includes(filter)}
 function renderFeed(){$("feed").innerHTML=M.EV.filter(visible).slice(-300).reverse().map(e=>evHtml(e,false)).join("")}
 function fly(from,to,kind){from=res(from);to=res(to);if(O.reducedMotion())return flash(to);const A=POS[from],B=POS[to];if(!A||!B)return;
-  const c=document.createElementNS(NS,"circle");c.setAttribute("r",10);c.setAttribute("fill",COL[kind]||"var(--msg)");$("dots").appendChild(c);
-  const t0=performance.now(),D=1100;const step=now=>{const f=Math.min((now-t0)/D,1),e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2;
-    c.setAttribute("cx",A.x+(B.x-A.x)*e);c.setAttribute("cy",A.y+(B.y-A.y)*e-Math.sin(e*Math.PI)*60);if(f<1)requestAnimationFrame(step);else{c.remove();flash(to)}};requestAnimationFrame(step)}
+  const c=document.createElementNS(NS,"circle");c.setAttribute("r",6);c.setAttribute("fill",COL[kind]||"var(--msg)");$("dots").appendChild(c);
+  const edge=[...document.querySelectorAll(".edge")].find(p=>(p.dataset.a===from&&p.dataset.b===to)||(p.dataset.a===to&&p.dataset.b===from)),back=edge&&edge.dataset.a===to,len=edge?edge.getTotalLength():0;
+  const at=e=>edge?edge.getPointAtLength(len*(back?1-e:e)):{x:A.x+(B.x-A.x)*e,y:A.y+(B.y-A.y)*e};
+  const t0=performance.now(),D=1100;const step=now=>{const f=Math.min((now-t0)/D,1),q=at(f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2);
+    c.setAttribute("cx",q.x);c.setAttribute("cy",q.y);if(f<1)requestAnimationFrame(step);else{c.remove();flash(to)}};requestAnimationFrame(step)}
 function flash(id){const g=document.querySelector(`.nd[data-id="${CSS.escape(id)}"]`);if(!g)return;g.classList.add("flash");setTimeout(()=>g.classList.remove("flash"),900)}
 let redraw=null;const later=()=>{clearTimeout(redraw);redraw=setTimeout(draw,120)};
 // ---- pending decisions: the buttons only copy the reply and open the session; the person sends it.
