@@ -654,11 +654,17 @@ def open_session(sid, text):
     return {"opened": opened, "copied": copied}
 
 
+OFFICE_MODULES = ("kit", "landscape", "floorplan", "room", "people", "stage", "team", "office")
+
+
 def make_handler(tr, token, port_ref, opener=open_session):
     pages = {"/": "index.html", "/index.html": "index.html", "/office": "office.html", "/office.html": "office.html"}
     static = {"/vendor/three.min.js": ("vendor/three.min.js", "text/javascript; charset=utf-8"),
               "/common.js": ("common.js", "text/javascript; charset=utf-8"),
               "/favicon.svg": ("favicon.svg", "image/svg+xml")}
+    # The office view, in load order. An explicit list: the URL never becomes a file path.
+    for name in OFFICE_MODULES:
+        static[f"/office/{name}.js"] = (f"office/{name}.js", "text/javascript; charset=utf-8")
 
     class H(BaseHTTPRequestHandler):
         server_version = "orchestra-live/" + __version__

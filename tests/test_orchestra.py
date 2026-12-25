@@ -370,6 +370,17 @@ class Http(unittest.TestCase):
         st, body = self.req("GET", "/office")
         self.assertIn(self.token.encode(), body)
 
+    def test_office_modules_are_served(self):
+        _, page = self.req("GET", "/office")
+        wanted = re.findall(rb'<script src="([^"]+)"', page)
+        self.assertIn(b"/office/office.js", wanted)
+        for path in wanted:
+            st, body = self.req("GET", path.decode())
+            self.assertEqual((path, st), (path, 200))
+            self.assertGreater(len(body), 500)
+        self.assertEqual(self.req("GET", "/office/../../orchestra.py")[0], 404)
+        self.assertEqual(self.req("GET", "/office/missing.js")[0], 404)
+
     def test_bad_host_is_refused(self):
         st, _ = self.req("GET", "/", headers={"Host": "evil.example:80"})
         self.assertEqual(st, 403)

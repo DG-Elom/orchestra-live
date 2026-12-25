@@ -20,11 +20,15 @@
       "opened in the app": "ouverte dans l'app", "Could not open the session": "Impossible d'ouvrir la session",
       "Server unreachable": "Serveur injoignable", "Instruction for": "Consigne pour", "spotted in its message": "repéré dans son message",
       "ago": "", "s": "s", "min": "min", "h": "h", "Theme": "Thème", "auto": "auto", "light": "clair", "dark": "sombre",
-      "Replay": "Rejouer", "Stop": "Arrêter", "Overview": "Vue d'ensemble", "Present": "Présenter", "Exit": "Quitter",
+      "Replay": "Rejouer", "replay": "historique", "Stop": "Arrêter", "Overview": "Vue d'ensemble", "Present": "Présenter", "Exit": "Quitter",
       "hires": "embauche", "reports to": "remet son rapport à", "visits": "va voir", "briefs": "donne une consigne à",
       "Last exchange": "Dernier échange", "No exchange yet.": "Aucun échange pour l'instant.", "Open session ↗": "Ouvrir la session ↗",
-      "Agents office": "Bureau des agents", "drag = rotate · wheel = zoom · click a person = details":
-        "glisser = tourner · molette = zoom · clic sur un bonhomme = détails", "Close": "Fermer", "speed": "vitesse",
+      "Agents office": "Bureau des agents", "drag = rotate · wheel = zoom · right-drag = move · click a person = details":
+        "glisser = tourner · molette = zoom · clic droit glissé = déplacer · clic sur quelqu'un = détails",
+      "Exchanges": "Échanges", "Nobody hired yet": "Personne pour l'instant", "needs you (several)": "t'attendent", "done (several)": "terminées", "proposed (several)": "proposées", "Pause": "Pause", "Resume": "Reprendre",
+      "3D office: each session is a person at a desk; people walk over to hand in reports and messages.":
+        "Bureau 3D : chaque session est une personne à son bureau ; on se déplace pour remettre rapports et messages.",
+      "This view needs WebGL. The graph shows the same sessions without it.": "Cette vue a besoin de WebGL. Le graphe montre les mêmes sessions sans lui.", "Close": "Fermer", "speed": "vitesse",
       "sub-agent": "sous-agent", "Waiting for a session…": "En attente d'une session…", "launches": "lancements",
       "reports": "rapports", "legend": "légende", "click = filter": "clic = filtrer", "you": "toi",
     },
@@ -34,12 +38,16 @@
 
   // Theme: auto → light → dark, remembered per browser when storage is available.
   const THEMES = ["auto", "light", "dark"];
+  const ICONS = {
+    auto: '<circle cx="8" cy="8" r="5.2"/><path d="M8 2.8a5.2 5.2 0 0 1 0 10.4z" fill="currentColor"/>', dark: '<path d="M13 9.6A5.4 5.4 0 1 1 6.4 3a4.4 4.4 0 0 0 6.6 6.6z"/>',
+    light: '<circle cx="8" cy="8" r="2.7"/><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1"/>',
+  };
   let theme = "auto";
   try { theme = localStorage.getItem("orchestra-theme") || "auto"; } catch (_) {}
   function applyTheme() {
     if (theme === "auto") delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = theme;
-    document.querySelectorAll("[data-theme-btn]").forEach((b) => { b.textContent = (theme === "dark" ? "☾ " : theme === "light" ? "☀ " : "◐ ") + t(theme); b.setAttribute("aria-label", t("Theme") + ": " + t(theme)); });
+    document.querySelectorAll("[data-theme-btn]").forEach((b) => { b.innerHTML = `<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${ICONS[theme]}</svg><span>${t(theme)}</span>`; b.title = t("Theme") + ": " + t(theme); b.setAttribute("aria-label", t("Theme") + ": " + t(theme)); });
     window.dispatchEvent(new Event("orchestra-theme"));
   }
   function cycleTheme() { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; try { localStorage.setItem("orchestra-theme", theme); } catch (_) {} applyTheme(); }
