@@ -279,11 +279,12 @@
       if (a && (a.path || a.busy)) {
         goal.target.set(a.pos.x, 0.9, a.pos.z);
         // wide while walking, closer once they talk: that is where the paper changes hands
-        goal.dist = a.talk ? 8.2 : 11.5;
-        goal.pitch = a.talk ? 0.32 : 0.36;
+        goal.dist = a.talk ? 7.2 : 11;
+        goal.pitch = a.talk ? 0.28 : 0.36;
         goal.yaw = 0.1 + Math.sin(orbit) * 0.4;
         off.x = 0;
-        off.y = -0.06;
+        // the bubble and the people below it, as one group, in the middle of what the title and the caption leave free
+        off.y = a.talk ? 45 / H : 0;
       } else {
         const y = Math.sin(orbit) * 0.35;
         fit();
