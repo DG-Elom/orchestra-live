@@ -258,6 +258,41 @@ class Archiving(unittest.TestCase):
             w.cleanup()
 
 
+class LateDesktopMetadata(unittest.TestCase):
+    """The transcript of the root is found first, its desktop file is written a moment later."""
+
+    def test_root_takes_its_desktop_id(self):
+        base = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, base)
+        w = demo.World(base)
+        root = w.new_session("Release captain")
+        w.human(root, "Ship it")
+        child = w.new_session("Write docs", "write-docs", root)
+        w.say(child, "Starting.")
+        held = {}
+        for f in os.listdir(w.desktop):
+            with open(os.path.join(w.desktop, f), encoding="utf-8") as fh:
+                held[f] = fh.read()
+            os.remove(os.path.join(w.desktop, f))
+        os.utime(w.path(root))
+        tr = o.Tracker(w.projects, w.desktop, w.sessions[root]["cli"])
+        step(tr)
+        self.assertEqual((tr.mode, tr.root), ("cli", w.sessions[root]["cli"]))
+        for f, text in held.items():
+            with open(os.path.join(w.desktop, f), "w", encoding="utf-8") as fh:
+                fh.write(text)
+        w.send(child, root, "Question for you")
+        tr.last_meta = 0
+        step(tr)
+        step(tr)
+        self.assertEqual((tr.mode, tr.root), ("desktop", root))
+        self.assertEqual(tr.nodes[root]["kind"], "root")
+        self.assertNotIn(w.sessions[root]["cli"], tr.nodes)
+        self.assertEqual(tr.nodes[child]["parent"], root)
+        sent = [e for e in tr.hub.events if e["kind"] == "message"]
+        self.assertEqual([(e["from"], tr.res(e["to"])) for e in sent], [(child, root)])
+
+
 class NewestTranscriptTie(unittest.TestCase):
     def test_equal_mtimes_pick_the_session_nobody_started(self):
         # Linux file clocks are coarse: a root and its child written in the same tick share one mtime.
