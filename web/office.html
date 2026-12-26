@@ -2,376 +2,101 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="orchestra-token" content="__ORCHESTRA_TOKEN__">
 <title>Agents office</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
-:root{--bg:#eef0f4;--panel:#ffffffee;--ink:#1d2330;--mut:#5d6679;--line:#d8dce5;--user:#475467;--launch:#6941c6;--msg:#b54708;--report:#067647;--need:#d92d20;--focus:#6941c6}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11141b;--panel:#1a1f2aee;--ink:#e6e9ef;--mut:#a3acbd;--line:#2b3242;--launch:#9e77ed;--msg:#f79009;--report:#32d583;--need:#f97066}}
-:root[data-theme="dark"]{--bg:#11141b;--panel:#1a1f2aee;--ink:#e6e9ef;--mut:#a3acbd;--line:#2b3242;--launch:#9e77ed;--msg:#f79009;--report:#32d583;--need:#f97066}
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}
-body{background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
-:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}#c:active{cursor:grabbing}
-header{position:fixed;top:12px;left:16px;right:16px;display:flex;gap:8px;align-items:center;pointer-events:none;flex-wrap:wrap;z-index:3}
-header>*{pointer-events:auto}
-h1{margin:0;font-size:16px;background:var(--panel);padding:6px 12px;border-radius:10px;border:1px solid var(--line)}
-.pill{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;color:var(--ink);text-decoration:none;font:13px inherit;cursor:pointer}
-button.pill:hover,a.pill:hover{border-color:var(--launch)}button.pill[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-#live i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:6px}#live.on i{background:var(--report);box-shadow:0 0 0 3px #12b76a33}
-#feed{position:fixed;right:16px;bottom:16px;width:min(360px,calc(100vw - 32px));max-height:30vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12.5px;margin:0;list-style:none;z-index:2}
-#feed li{padding:6px 0;border-bottom:1px solid var(--line)}#feed li:last-child{border:0}
-#feed b{font-weight:600}#feed .k{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
-#feed .t{color:var(--mut);display:block;margin-top:2px;white-space:pre-wrap;max-height:3.9em;overflow:hidden;overflow-wrap:anywhere}
-#info{position:fixed;left:16px;bottom:16px;width:min(380px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;z-index:4}
-#info h2{margin:0 26px 4px 0;font-size:15px}#info .s{color:var(--mut);font-size:12.5px}#info .r{margin-top:8px;font-size:12.5px;white-space:pre-wrap;max-height:30vh;overflow:auto;overflow-wrap:anywhere}
-#info .x{position:absolute;top:6px;right:8px;background:none;border:0;color:var(--mut);font-size:16px;cursor:pointer}
-.lbl,.bub{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform}
-.lbl{font-size:11.5px;font-weight:600;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:1px 6px;color:var(--ink)}
-.lbl.needs{border-color:var(--need);color:var(--need)}.lbl.work::after{content:" ⌨";color:var(--report)}
-.bub{white-space:normal;width:230px;font-size:12px;background:#fff;color:#1d2330;border-radius:10px;padding:7px 9px;box-shadow:0 4px 14px #0003;border:2px solid var(--c);transition:opacity .25s}
-.bub::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--c)}
-.bub b{display:block;font-size:11px;color:var(--c);margin-bottom:2px}
-#roster{position:fixed;top:96px;left:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;font-size:12px;max-height:44vh;overflow:auto;margin:0;list-style:none;z-index:2}
-#roster button{all:unset;display:block;padding:2px 6px;border-radius:6px;cursor:pointer;white-space:nowrap}#roster button:hover,#roster button:focus-visible{background:var(--line)}
-#roster i{font-style:normal;color:var(--mut)}
-#bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:none;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px;z-index:3;width:min(520px,calc(100vw - 32px))}
-#bar.on{display:flex}body:has(#bar.on) #feed{bottom:72px}#bar input{flex:1}#bar span{font-size:12px;color:var(--mut);min-width:64px;text-align:right}
-#caption{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);max-width:min(900px,calc(100vw - 48px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 18px;font-size:20px;font-weight:600;text-align:center;display:none;z-index:3}
-#caption small{display:block;font-size:14px;font-weight:400;color:var(--mut);margin-top:4px}
-body.present header>*:not(h1):not(#exit),body.present #roster,body.present #feed,body.present #info{display:none!important}
-body.present #caption{display:block}#exit{display:none}body.present #exit{display:inline-block}
-#help{font-size:12px;color:var(--mut)}
-@media (max-width:640px){#roster{display:none}#feed{max-height:24vh}#info{bottom:calc(24vh + 28px)}body:has(#bar.on) #info{bottom:calc(24vh + 84px)}#help{display:none}h1{font-size:14px}#caption{font-size:16px}}
+:root {
+  --page: #c9d8dd; --panel: #fbfaf6e8; --solid: #fbfaf6; --ink: #1e2a2c; --mut: #58666a; --line: #1e2a2c1f; --hover: #1e2a2c12; --accent: #14645d; --on-accent: #fff;
+  --working: #15805f; --needs: #c9371f; --idle: #96690f; --done: #185fa5; --proposed: #6f7b7e; --lead: #14645d;
+  --user: #475a72; --launch: #7a4ea3; --message: #a85b10; --report: #15805f; --shadow: 0 1px 2px #1e2a2c1a, 0 8px 28px #1e2a2c24;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --page: #0f141d; --panel: #141b26e0; --solid: #1a2230; --ink: #edeae3; --mut: #a9b2bd; --line: #ffffff1f; --hover: #ffffff14; --accent: #f0b878; --on-accent: #21180d;
+  --working: #5fd0a5; --needs: #ff8a70; --idle: #e8c06a; --done: #6fa8e0; --proposed: #a0abb5; --lead: #f0b878; --user: #a9bfdc; --launch: #cba6f0; --message: #f0ab62; --report: #5fd0a5; --shadow: 0 1px 2px #0006, 0 10px 30px #0007;
+} }
+:root[data-theme="dark"] {
+  --page: #0f141d; --panel: #141b26e0; --solid: #1a2230; --ink: #edeae3; --mut: #a9b2bd; --line: #ffffff1f; --hover: #ffffff14; --accent: #f0b878; --on-accent: #21180d;
+  --working: #5fd0a5; --needs: #ff8a70; --idle: #e8c06a; --done: #6fa8e0; --proposed: #a0abb5; --lead: #f0b878; --user: #a9bfdc; --launch: #cba6f0; --message: #f0ab62; --report: #5fd0a5; --shadow: 0 1px 2px #0006, 0 10px 30px #0007;
+}
+* { box-sizing: border-box } [hidden] { display: none !important }
+html, body { margin: 0; height: 100%; overflow: hidden }
+body { background: var(--page); color: var(--ink); font: 14px/1.45 "Avenir Next", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Noto Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased }
+button { font: inherit; color: inherit } :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+#c { position: fixed; inset: 0; display: block; cursor: grab; touch-action: none; outline-offset: -3px } #c:active { cursor: grabbing } body.drag * { user-select: none; -webkit-user-select: none }
+.panel { background: var(--panel); border-radius: 14px; box-shadow: var(--shadow); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3) }
+
+#top { position: fixed; z-index: 6; inset: max(14px, env(safe-area-inset-top)) 16px auto; display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; pointer-events: none } #top > * { pointer-events: auto }
+#brand { min-width: 236px; min-height: 42px; padding: 0 16px 0 14px; display: flex; align-items: center; gap: 12px } h1 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em }
+#live { display: inline-flex; align-items: center; gap: 7px; color: var(--mut); font-size: 12.5px } #live i { width: 8px; height: 8px; border-radius: 50%; background: var(--needs) } #live.on i { background: var(--working) } #live.past i { background: var(--accent) }
+#tools { display: flex; padding: 4px; gap: 2px } .btn { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); text-decoration: none; cursor: pointer; font-size: 13.5px; white-space: nowrap }
+.btn:hover { background: var(--hover) } .btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent) } .btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block } .btn span { line-height: 1; text-box: trim-both cap alphabetic } #rp svg { fill: currentColor; stroke: none }
+
+#roster { position: fixed; z-index: 4; top: 72px; left: 16px; width: 236px; max-height: calc(100vh - 88px); display: flex; flex-direction: column; overflow: hidden }
+#rtoggle { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 11px 14px 10px; border: 0; background: none; cursor: pointer; text-align: left } #rtoggle svg { width: 12px; stroke: var(--mut); fill: none; stroke-width: 1.8; transition: transform .2s; flex: none } #roster.shut #rtoggle svg { transform: rotate(-90deg) } #roster.shut #rlist { display: none }
+#rsum { display: flex; flex-wrap: wrap; gap: 2px 12px } .st { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; white-space: nowrap } .st i, #rlist i, .lbl i { width: 8px; height: 8px; border-radius: 50%; background: var(--s); flex: none } .proposed i { background: none !important; box-shadow: inset 0 0 0 1.5px var(--s) }
+.working { --s: var(--working) } .needs { --s: var(--needs) } .idle { --s: var(--idle) } .done { --s: var(--done) } .proposed { --s: var(--proposed) } .lead { --s: var(--lead) }
+#rlist { list-style: none; margin: 0; padding: 0 6px 6px; overflow: auto; overscroll-behavior: contain } #rlist button { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 9px; width: 100%; min-height: 32px; padding: 4px 8px; border: 0; border-radius: 9px; background: none; cursor: pointer; text-align: left; font-size: 13px }
+#rlist button:hover { background: var(--hover) } #rlist button[aria-pressed="true"] { background: var(--hover); box-shadow: inset 0 0 0 1px var(--line) } #rlist span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } #rlist em { position: absolute; clip-path: inset(50%); font-style: normal; font-size: 11.5px; white-space: nowrap } #rlist .lead span { font-weight: 620 } #rlist .needs em { position: static; clip-path: none; color: var(--needs); font-weight: 600 }
+
+#side { position: fixed; z-index: 3; right: 16px; bottom: 16px; width: 292px; max-height: min(46vh, 440px); display: flex; flex-direction: column; overflow: hidden } #side h2 { margin: 0; padding: 11px 15px 7px; font-size: 13px; font-weight: 650 } #side:not(:has(li)) { display: none }
+#feed { list-style: none; margin: 0; padding: 0 15px 8px; overflow: auto; overscroll-behavior: contain; font-size: 12.5px } #feed li { padding: 8px 0 9px 13px; border-top: 1px solid var(--line); position: relative } #feed li:first-child { border-top: 0 } #feed li::before { content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 3px; border-radius: 2px; background: var(--k) }
+#feed p { margin: 0; overflow-wrap: anywhere } #feed b { font-weight: 620 } #feed time { float: right; margin-left: 8px; color: var(--mut); font-size: 11.5px; font-variant-numeric: tabular-nums } #feed span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--mut); overflow-wrap: anywhere }
+.user { --k: var(--user) } .launch { --k: var(--launch) } .message { --k: var(--message) } .report { --k: var(--report) }
+
+#info { position: fixed; z-index: 7; right: 16px; top: 72px; width: 340px; padding: 15px 17px 16px; background: var(--solid) } #info h2 { margin: 0 30px 3px 0; font-size: 16px; font-weight: 650; overflow-wrap: anywhere } #is { color: var(--mut); font-size: 12.5px } #ir { margin: 11px 0 13px; font-size: 13px; line-height: 1.5; max-height: 26vh; overflow: auto; white-space: pre-line; overflow-wrap: anywhere } #ir b { font-weight: 620 }
+#ix { position: absolute; top: 9px; right: 9px; width: 32px; min-height: 32px; padding: 0; justify-content: center } #io { background: var(--accent); color: var(--on-accent) } #io:hover { filter: brightness(1.08) }
+
+#ov { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden } .lbl, .bub { position: absolute; left: 0; top: 0; will-change: transform }
+.lbl { display: flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; border-radius: 9px; background: var(--solid); color: var(--ink); font-size: 11.5px; font-weight: 600; line-height: 16px; box-shadow: 0 1px 3px #0003 } .lbl span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .lbl i { width: 7px; height: 7px } .lbl.mini { gap: 3px; padding: 1px 6px 1px 5px; font-size: 11px } .lbl.needs { background: var(--needs); color: var(--solid) } .lbl.needs i { background: var(--solid) } .lbl.lead i { display: none } .lbl.lead { padding-left: 8px } .lbl.done, .lbl.idle { color: var(--mut) } .lbl.sel { box-shadow: 0 0 0 2px var(--accent) }
+.bub { width: 236px; padding: 8px 11px 9px; border-radius: 12px; background: var(--solid); color: var(--ink); font-size: 12.5px; line-height: 1.42; box-shadow: 0 2px 4px #0002, 0 10px 26px #0003; opacity: 0; transition: opacity .22s; overflow-wrap: anywhere } .bub.on { opacity: 1 } .bub b { display: block; margin-bottom: 1px; font-size: 11.5px; font-weight: 650; color: var(--k) } .bub.beside::after { display: none } .bub::after { content: ""; position: absolute; left: calc(50% + var(--tail, 0px)); bottom: -5px; width: 12px; height: 12px; margin-left: -6px; background: inherit; transform: rotate(45deg); border-radius: 0 0 3px 0 }
+
+#bar { position: fixed; z-index: 6; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; padding: 5px 8px; width: min(560px, calc(100vw - 32px)) } #bar input { flex: 1; min-width: 0; accent-color: var(--accent); height: 28px } #rt { font-size: 12.5px; color: var(--mut); min-width: 62px; text-align: right; font-variant-numeric: tabular-nums } #rspd { min-width: 44px; justify-content: center; font-variant-numeric: tabular-nums } #rp, #rx { width: 34px; padding: 0; justify-content: center }
+#caption { position: fixed; z-index: 5; left: 50%; bottom: 34px; transform: translateX(-50%); width: min(760px, calc(100vw - 48px)); padding: 14px 24px 15px; font-size: 22px; font-weight: 620; letter-spacing: -.01em; text-align: center; display: none; text-wrap: balance }
+#exit { display: none } body.present #tools > :not(#exit), body.present #roster, body.present #side, body.present #info { display: none !important } body.present #caption { display: block } body.present .bub { width: 290px; padding: 11px 15px 12px; font-size: 15.5px } body.present .bub:not(.bare) b { display: none } body.present #exit { display: inline-flex } body.present:has(#bar:not([hidden])) #caption { bottom: 78px }
+#hint { position: fixed; z-index: 1; left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 12.5px; color: #fff; text-shadow: 0 1px 3px #000a; pointer-events: none; opacity: 0; animation: hint 9s 2.5s } body:has(#bar:not([hidden])) #hint, body.present #hint { display: none } @keyframes hint { 8%, 85% { opacity: 1 } }
+#nogl { position: fixed; inset: 0; margin: auto; width: min(420px, calc(100vw - 32px)); height: max-content; padding: 22px 24px } .no-webgl #hint { display: none }
+
+@media (max-width: 1100px) { #tools .btn span { display: none } #tools .btn { padding: 0 10px } #side { width: 260px } }
+@media (max-width: 900px) {
+  #top { inset-inline: 10px; top: max(10px, env(safe-area-inset-top)) } #brand { min-width: 0; padding: 0 13px; gap: 9px; min-height: 48px } h1 { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis } #live span { position: absolute; clip-path: inset(50%) }
+  #tools { flex: none; gap: 0 } #tools .btn { min-height: 40px; min-width: 42px; justify-content: center; padding: 0 } #present { display: none } #roster { top: 66px; left: 10px; width: auto; max-width: calc(100vw - 20px); max-height: 46vh } #rtoggle { gap: 14px; padding: 9px 13px; min-height: 44px } #rlist { min-width: 260px } #rlist button { min-height: 42px } #ix { width: 40px; min-height: 40px } #io, #bar .btn { min-height: 42px; min-width: 42px; justify-content: center }
+  #side { left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; max-height: 23vh } #side h2 { display: none } #feed { padding-top: 4px } #info { left: 10px; right: 10px; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); width: auto } #bar { bottom: calc(23vh + 20px) } #hint { display: none } #caption { font-size: 17px; bottom: 24px; width: calc(100vw - 32px) } .bub { width: 172px; padding: 7px 10px 8px; font-size: 12px } .bub:not(.bare) b { display: none }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important } }
 </style>
 <script src="/common.js"></script>
 </head>
 <body>
-<canvas id="c" role="img" aria-label="3D office: each session is a person at a desk; people walk over to hand in reports and messages."></canvas>
-<header><h1><span aria-hidden="true">🏢 </span><span data-i18n="Agents office">Agents office</span></h1><span id="live" class="pill" role="status"><i aria-hidden="true"></i><span data-i18n="connecting…">connecting…</span></span>
-<button class="pill" id="replay" type="button" aria-pressed="false">▶ <span data-i18n="Replay">Replay</span></button>
-<button class="pill" id="present" type="button">⛶ <span data-i18n="Present">Present</span></button>
-<button class="pill" id="fit" type="button">⤢ <span data-i18n="Overview">Overview</span></button>
-<button class="pill" data-theme-btn type="button">◐ auto</button>
-<a class="pill" href="/">↩ <span data-i18n="Graph">Graph</span></a>
-<button class="pill" id="exit" type="button">✕ <span data-i18n="Exit">Exit</span></button>
-<span id="help" data-i18n="drag = rotate · wheel = zoom · click a person = details"></span></header>
-<div id="info" role="dialog" aria-labelledby="it" hidden><button class="x" id="ix" type="button" aria-label="Close">✕</button><h2 id="it"></h2><div class="s" id="is"></div><div class="r" id="ir"></div>
-<button class="pill" id="io" type="button" style="margin-top:10px" data-i18n="Open session ↗">Open session ↗</button></div>
-<ul id="roster" aria-label="sessions"></ul><ol id="feed" role="log" aria-live="polite"></ol>
-<div id="bar" role="group" aria-label="Replay"><button class="pill" id="rp" type="button">⏸</button><input id="rs" type="range" min="0" max="0" value="0" aria-label="Replay position"><button class="pill" id="rspd" type="button">1×</button><span id="rt"></span></div>
-<div id="caption" aria-live="polite"></div>
+<div id="view"></div>
+<header id="top">
+  <div id="brand" class="panel"><h1 data-i18n="Agents office">Agents office</h1><span id="live" role="status"><i aria-hidden="true"></i><span data-i18n="connecting…">connecting…</span></span></div>
+  <nav id="tools" class="panel" aria-label="Office">
+    <button class="btn" id="replay" type="button" aria-pressed="false" data-i18n-title="Replay"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.6h2.6"/></svg><span data-i18n="Replay">Replay</span></button>
+    <button class="btn" id="present" type="button" data-i18n-title="Present"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg><span data-i18n="Present">Present</span></button>
+    <button class="btn" id="fit" type="button" data-i18n-title="Overview"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 7.5 8 3l5.5 4.5M4 6.5V13h8V6.5"/></svg><span data-i18n="Overview">Overview</span></button>
+    <button class="btn" data-theme-btn type="button">◐ auto</button>
+    <a class="btn" href="/" data-i18n-title="Graph"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3.4" r="1.7"/><circle cx="3.6" cy="12.4" r="1.7"/><circle cx="12.4" cy="12.4" r="1.7"/><path d="M7.2 5 4.4 10.8M8.8 5l2.8 5.8"/></svg><span data-i18n="Graph">Graph</span></a>
+    <button class="btn" id="exit" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg><span data-i18n="Exit">Exit</span></button>
+  </nav>
+</header>
+<section id="roster" class="panel" aria-label="sessions"><button id="rtoggle" type="button" aria-expanded="true" aria-controls="rlist"><span id="rsum"></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg></button><ul id="rlist"></ul></section>
+<aside id="side" class="panel"><h2 data-i18n="Exchanges">Exchanges</h2><ol id="feed" role="log" aria-live="polite"></ol></aside>
+<div id="info" class="panel" role="dialog" aria-labelledby="it" hidden><button class="btn" id="ix" type="button" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button><h2 id="it"></h2><div id="is"></div><div id="ir"></div><button class="btn" id="io" type="button" data-i18n="Open session ↗">Open session ↗</button></div>
+<div id="bar" class="panel" role="group" aria-label="Replay" hidden><button class="btn" id="rp" type="button"></button><input id="rs" type="range" min="0" max="0" value="0" aria-label="Replay position"><span id="rt"></span><button class="btn" id="rspd" type="button">1×</button><button class="btn" id="rx" type="button" data-i18n-title="Stop"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+<div id="caption" class="panel" aria-live="polite"></div>
+<div id="nogl" class="panel" hidden data-i18n="This view needs WebGL. The graph shows the same sessions without it.">This view needs WebGL. The graph shows the same sessions without it.</div>
+<p id="hint" data-i18n="drag = rotate · wheel = zoom · right-drag = move · click a person = details"></p>
 <div id="ov" aria-hidden="true"></div>
 <script src="/vendor/three.min.js"></script>
-<script>
-const {t,M,res,label:baseLabel,stateOf,esc}=O;
-const COL={user:"#475467",launch:"#7a5af8",message:"#f79009",report:"#12b76a"};
-const VERB={report:"reports to",message:"visits",launch:"hires",user:"briefs"};
-const $=id=>document.getElementById(id);
-const P=new URLSearchParams(location.search);
-let loaded=false,dirty=true,selected=null,present=false;
-const replay={on:false,i:0,timer:null,list:[],paused:false};
-const label=id=>{id=res(id);return id===M.root?((M.N[id]||{}).title||t("Root session")):baseLabel(id)};
-
-// ---------- scene ----------
-const cv=$("c"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:P.has("capture")});
-R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-const S=new THREE.Scene(),CAM=new THREE.PerspectiveCamera(45,1,0.1,500);
-const hemi=new THREE.HemisphereLight(0xffffff,0x8899aa,0.75);S.add(hemi);
-const sun=new THREE.DirectionalLight(0xffffff,0.7);sun.position.set(18,30,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);S.add(sun);S.add(sun.target);
-const MATS={};const M3=c=>MATS[c]||(MATS[c]=new THREE.MeshStandardMaterial({color:c,roughness:.8}));
-const floorMat=new THREE.MeshStandardMaterial({color:0xd9d4c7,roughness:.95}),wallMat=new THREE.MeshStandardMaterial({color:0xf2efe8,roughness:.9});
-function plankTexture(dark){const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d");
-  const base=dark?[58,56,62]:[176,150,116];for(let r=0;r<8;r++){const off=(r%2)*64;for(let i=-1;i<3;i++){const v=(hash("p"+r+i)%22)-11;
-    g.fillStyle=`rgb(${base[0]+v},${base[1]+v},${base[2]+v*.8})`;g.fillRect(i*128+off,r*32,128,32);g.fillStyle=dark?"#00000040":"#00000018";g.fillRect(i*128+off,r*32,2,32)}
-    g.fillStyle=dark?"#00000050":"#0000001c";g.fillRect(0,r*32,256,1.5)}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t}
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(1,1),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;S.add(floor);
-const walls=new THREE.Group();S.add(walls);const decor=new THREE.Group();S.add(decor);
-const GEO={};const geo=(w,h,d)=>{const k=w+"|"+h+"|"+d;return GEO[k]||(GEO[k]=new THREE.BoxGeometry(w,h,d))};
-function box(w,h,d,mat,x,y,z,par){const m=new THREE.Mesh(geo(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;(par||S).add(m);return m}
-function themeScene(){const dk=O.isDark();S.background=new THREE.Color(dk?0x11141b:0xeef0f4);
-  if(floorMat.map)floorMat.map.dispose();floorMat.map=plankTexture(dk);floorMat.color.setHex(0xffffff);floorMat.needsUpdate=true;
-  if(floor.scale.x>1)floorMat.map.repeat.set(floor.scale.x/4,floor.scale.y/4);
-  wallMat.color.setHex(dk?0x4a4d57:0xf2efe8);hemi.intensity=dk?.55:.7}
-window.addEventListener("orchestra-theme",()=>{themeScene();dirty=true});
-
-function makeDesk(big){
-  const g=new THREE.Group(),wood=M3(big?0x6b4a2f:0xb08a5a),w=big?3.4:2.2;
-  box(w,.12,1.1,wood,0,.92,0,g);[-1,1].forEach(s=>box(.1,.9,1,wood,s*(w/2-.1),.45,0,g));
-  box(.9,.55,.06,M3(0x222831),0,1.35,-.3,g);box(.08,.25,.08,M3(0x444444),0,1.05,-.3,g);
-  const glow=new THREE.Mesh(new THREE.PlaneGeometry(.82,.47),new THREE.MeshBasicMaterial({color:0x334155}));glow.position.set(0,1.35,-.265);g.add(glow);
-  box(.5,.03,.18,M3(0xe5e7eb),0,.99,.15,g);
-  const chair=new THREE.Group();box(.6,.08,.6,M3(0x30363d),0,.55,0,chair);box(.6,.6,.08,M3(0x30363d),0,.9,.3,chair);box(.06,.5,.06,M3(0x555555),0,.28,0,chair);chair.position.set(0,0,.85);g.add(chair);
-  if(big){box(.4,.4,.4,M3(0x9a5b3c),w/2-.3,.2,-.85,g);const lf=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),M3(0x2f8f4e));lf.position.set(w/2-.3,.82,-.85);lf.castShadow=true;g.add(lf)}
-  g.userData={glow,w};return g}
-function accessorize(g,id){const h=hash(id),w=g.userData.w;
-  const mug=new THREE.Mesh(new THREE.CylinderGeometry(.06,.05,.12,12),M3([0xf04438,0x2e90fa,0xfdb022,0x12b76a,0xffffff][h%5]));mug.position.set(w/2-.3,1.04,.2);mug.castShadow=true;g.add(mug);
-  box(.28,.05,.36,M3(0xf2f4f7),-w/2+.35,1.0,.05,g);box(.26,.04,.34,M3(0xe4e7ec),-w/2+.36,1.045,.07,g);
-  if(h%3===0){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.09,.07,.14,10),M3(0xd0d5dd));pot.position.set(-w/2+.3,1.05,-.35);g.add(pot);
-    const lf=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),M3(0x3b9b5b));lf.position.set(-w/2+.3,1.22,-.35);lf.castShadow=true;g.add(lf)}
-  else if(h%3===1){box(.04,.4,.04,M3(0x344054),w/2-.25,1.18,-.4,g);const sh=new THREE.Mesh(new THREE.ConeGeometry(.14,.16,12,1,true),M3(0xfdb022));sh.position.set(w/2-.25,1.4,-.32);sh.rotation.x=.5;g.add(sh)}}
-// Static furniture around the desks: rebuilt whenever the floor plan changes.
-function plant(x,z,s=1,par=decor){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.28*s,.22*s,.5*s,12),M3(0xc4704f));pot.position.set(x,.25*s,z);pot.castShadow=true;par.add(pot);
-  [[0,.75,0,.38],[.15,1.05,.05,.3],[-.12,1.25,-.05,.26]].forEach(([dx,y,dz,r])=>{const l=new THREE.Mesh(new THREE.SphereGeometry(r*s,10,8),M3(0x2f8f4e));l.position.set(x+dx*s,y*s,z+dz*s);l.castShadow=true;par.add(l)})}
-function shelf(x,z,rot){const g=new THREE.Group();const wood=M3(0x8a6a4a);box(1.8,2.2,.4,wood,0,1.1,0,g);
-  const COLS=[0xb42318,0x175cd3,0xdc6803,0x067647,0x6941c6,0x344054,0xe31b54];
-  for(let r=0;r<4;r++){box(1.7,.04,.38,M3(0x6b4f35),0,.3+r*.5,.02,g);let bx=-.75;let i=0;while(bx<.7){const bw=.08+(hash(x+"b"+r+i)%5)*.02,bh=.3+(hash(z+"h"+r+i)%4)*.03;
-    box(bw,bh,.28,M3(COLS[hash(r+":"+i+x)%COLS.length]),bx+bw/2,.32+r*.5+bh/2,.04,g);bx+=bw+.015;i++}}
-  g.position.set(x,0,z);g.rotation.y=rot;decor.add(g)}
-function decorate(minX,maxX,minZ,maxZ){
-  while(decor.children.length)decor.remove(decor.children[0]);
-  const ROW=[0xe9e3f7,0xe1efe8,0xf7eadb,0xdfe9f5];const rows={};Object.values(A).forEach(a=>{if(a.id==="user")return;(rows[a.depth]=rows[a.depth]||[]).push(a.home.x)});
-  Object.entries(rows).forEach(([d,xs])=>{const x0=Math.min(...xs)-2.6,x1=Math.max(...xs)+2.6,z=rowZ(+d);
-    const rug=box(x1-x0,.02,4.2,new THREE.MeshStandardMaterial({color:ROW[d%ROW.length],roughness:1,transparent:true,opacity:O.isDark()?.35:.85}),(x0+x1)/2,.011,z-.5,decor);rug.castShadow=false});
-  const round=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,.02,40),new THREE.MeshStandardMaterial({color:0x6e4b5e,roughness:1}));round.position.set(0,.012,rowZ(-1)-.4);round.receiveShadow=true;decor.add(round);
-  // back wall: windows and a whiteboard with sticky notes
-  const wx0=Math.min(maxX-minX,40)/4+4;[-1].forEach(sd=>{const wx=sd*wx0;box(4,1.8,.08,M3(0x9fc6e8),wx,1.9,minZ+.14,decor);box(4.2,.12,.14,M3(0xffffff),wx,1.0,minZ+.16,decor);box(.08,1.8,.12,M3(0xffffff),wx,1.9,minZ+.17,decor)});
-  const bx=wx0;box(3.4,1.6,.06,M3(0xffffff),bx,1.8,minZ+.14,decor);box(3.5,.06,.2,M3(0x98a2b3),bx,.98,minZ+.2,decor);
-  [0xfdb022,0x32d583,0xf670c7,0x53b1fd,0xfdb022,0x32d583].forEach((c,i)=>box(.32,.32,.02,M3(c),bx-1.2+(i%3)*.8,2.15-Math.floor(i/3)*.6,minZ+.19,decor));
-  // left wall: bookshelves
-  for(let z=minZ+3;z<maxZ-2;z+=4.5)shelf(minX+.32,z,Math.PI/2);
-  // corners: plants, coffee corner, lounge
-  plant(minX+.9,minZ+.9,1.3);plant(maxX-.9,minZ+.9,1.2);plant(maxX-.9,maxZ-1,1.1);plant(minX+.9,maxZ-1,1.1);
-  for(let z=minZ+6;z<maxZ-3;z+=7)plant(maxX-.8,z,.9);
-  const cx=maxX-3.2,cz=minZ+.7;box(3,.95,.7,M3(0x475467),cx,.475,cz,decor);box(3,.06,.75,M3(0xe4e7ec),cx,.98,cz,decor);
-  box(.45,.55,.4,M3(0x101828),cx-.8,1.28,cz,decor);box(.12,.08,.06,M3(0xf04438),cx-.8,1.35,cz+.21,decor);
-  [0,.25,.5].forEach(o=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.06,.05,.12,10),M3(0xffffff));m.position.set(cx+.2+o,1.07,cz+.1);decor.add(m)});
-  const cool=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.5,14),new THREE.MeshStandardMaterial({color:0x7cd4fd,transparent:true,opacity:.7}));cool.position.set(cx+1.1,1.25,cz);decor.add(cool);
-  const lx=minX+3.4,lz=rowZ(-1)+.2;box(2.6,.45,.9,M3(0x3e4784),lx,.3,lz,decor);box(2.6,.6,.25,M3(0x3e4784),lx,.65,lz-.4,decor);[-1,1].forEach(sd=>box(.25,.55,.9,M3(0x2d3282),lx+sd*1.3,.4,lz,decor));
-  box(1.2,.35,.6,M3(0x8a6a4a),lx,.18,lz+1.1,decor);
-  decor.traverse(o=>{if(o.isMesh)o.receiveShadow=true})}
-
-// A person faces +z; eyes and the paper they carry sit on that side.
-function makePerson(shirt,skin,hair,robot){
-  const g=new THREE.Group(),body=new THREE.Group();g.add(body);
-  const sh=new THREE.MeshStandardMaterial({color:shirt,roughness:.8});box(.5,.62,.3,sh,0,1.15,0,body);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),M3(robot?0xc7ccd6:skin));head.position.set(0,1.66,0);head.castShadow=true;body.add(head);
-  if(robot){const ant=box(.03,.22,.03,M3(0x667085),0,1.95,0,body);const tip=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),M3(0xf79009));tip.position.set(0,2.08,0);body.add(tip)}
-  else{const hr=new THREE.Mesh(new THREE.SphereGeometry(.21,16,12,0,Math.PI*2,0,Math.PI/2),M3(hair));hr.position.set(0,1.69,-.02);hr.rotation.x=-.25;body.add(hr)}
-  [-.07,.07].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.028,8,6),M3(0x111111));e.position.set(x,1.69,.18);body.add(e)});
-  const limb=(w,h,mat,x,y)=>{const p=new THREE.Group();p.position.set(x,y,0);box(w,h,w,mat,0,-h/2,0,p);body.add(p);return p};
-  const aL=limb(.13,.55,sh,-.33,1.42),aR=limb(.13,.55,sh,.33,1.42),pants=M3(0x2b3245);
-  const lL=limb(.17,.82,pants,-.13,.84),lR=limb(.17,.82,pants,.13,.84);
-  const paper=box(.3,.02,.4,M3(0xffffff),0,1.1,.36,body);paper.visible=false;
-  const bang=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshBasicMaterial({color:0xf04438}));bang.position.set(0,2.3,0);bang.visible=false;g.add(bang);
-  if(robot)g.scale.setScalar(.85);
-  g.userData={body,aL,aR,lL,lR,paper,bang,sh};return g}
-
-const SKIN=[0x8d5524,0xc68642,0xe0ac69,0xf1c27d,0x5c3a1e],HAIR=[0x1b1b1b,0x3b2a1a,0x6b4423,0x222222,0x9a6b3c];
-const SHIRT={working:0x2e90fa,needs:0xf04438,done:0x98a2b3,idle:0x7a5af8,proposed:0xd0d5dd};
-const A={};
-const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
-function actor(id){
-  if(A[id])return A[id];
-  const big=id==="user"||id===M.root,h=hash(id),robot=(M.N[id]||{}).kind==="subagent";
-  const p=makePerson(id==="user"?0x111827:id===M.root?0x0e9384:SHIRT.idle,SKIN[h%SKIN.length],HAIR[(h>>3)%HAIR.length],robot);
-  const d=makeDesk(big);accessorize(d,id);S.add(d);S.add(p);
-  const lab=document.createElement("div");lab.className="lbl";$("ov").appendChild(lab);
-  return A[id]={id,big,grp:p,desk:d,home:{x:0,z:0},pos:new THREE.Vector3(),yaw:Math.PI,queue:[],busy:false,seated:true,sitB:1,
-    path:null,lab,bub:null,t:Math.random()*9,revealed:!replay.on}}
-function dropActor(id){const a=A[id];if(!a)return;a.dropped=true;a.queue=[];a.path=null;a.onArrive=null;if(focusOn===a)focusOn=null;S.remove(a.grp);S.remove(a.desk);a.lab.remove();if(a.bub)a.bub.remove();delete A[id]}
-
-// ---------- hierarchical floor plan: one row per depth, desks spread under their parent ----------
-const SP=5,AISLE=2.6,GAP=2.1;let LIM={minX:-10,maxX:10,minZ:-20,maxZ:10},camInit=false;
-const rowZ=d=>d<0?-15:-8+d*6.5;
-function layout(){
-  if(!M.root)return;
-  const kids={};O.shown().forEach(n=>{if(n.id===M.root)return;const p=O.parentOf(n);(kids[p]=kids[p]||[]).push(n.id)});
-  Object.values(kids).forEach(a=>a.sort((x,y)=>((M.N[x].kind==="subagent")-(M.N[y].kind==="subagent"))||(M.N[x].num||99)-(M.N[y].num||99)));
-  const leaves=(id,d=0)=>d>20?1:(kids[id]||[]).length?kids[id].reduce((s,k)=>s+leaves(k,d+1),0):1;
-  const total=Math.max(leaves(M.root),1),W=total*SP;let depth=0;const seen=new Set();
-  const place=(id,x0,x1,d)=>{if(d>20)return;seen.add(id);depth=Math.max(depth,d);const a=actor(id);a.home={x:(x0+x1)/2,z:rowZ(d)};a.depth=d;
-    let x=x0;(kids[id]||[]).forEach(k=>{const w=leaves(k)*SP;place(k,x,x+w,d+1);x+=w})};
-  place(M.root,-W/2,W/2,0);
-  const u=actor("user");u.home={x:0,z:rowZ(-1)};u.depth=-1;seen.add("user");
-  Object.keys(A).forEach(id=>{if(!seen.has(id))dropActor(id)});
-  const minX=Math.min(-W/2,-8)-3,maxX=Math.max(W/2,8)+3,minZ=-19,maxZ=rowZ(depth)+4;
-  floor.scale.set(maxX-minX,maxZ-minZ,1);floor.position.set((minX+maxX)/2,0,(minZ+maxZ)/2);if(floorMat.map)floorMat.map.repeat.set((maxX-minX)/4,(maxZ-minZ)/4);
-  while(walls.children.length)walls.remove(walls.children[0]);
-  box(maxX-minX,3.2,.2,wallMat,(minX+maxX)/2,1.6,minZ,walls);box(.2,3.2,maxZ-minZ,wallMat,minX,1.6,(minZ+maxZ)/2,walls);
-  box(6,1.6,.1,M3(0xbfd7ea),0,1.9,minZ+.12,walls);
-  const glass=new THREE.MeshStandardMaterial({color:0x9ec5e8,transparent:true,opacity:.25});
-  box(4,2.4,.08,glass,-5,1.2,-11.5,walls);box(4,2.4,.08,glass,5,1.2,-11.5,walls);
-  const span=Math.max(maxX-minX,maxZ-minZ)/2+6;Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,far:span*4});sun.shadow.camera.updateProjectionMatrix();
-  sun.target.position.set((minX+maxX)/2,0,(minZ+maxZ)/2);sun.position.set(sun.target.position.x+18,30,sun.target.position.z+14);
-  LIM={minX,maxX,minZ,maxZ};decorate(minX,maxX,minZ,maxZ);
-  Object.values(A).forEach(a=>{a.desk.position.set(a.home.x,0,a.home.z-.85);if(!a.busy){a.pos.set(a.home.x,0,a.home.z);a.seated=true;a.path=null}});
-  if(!camInit){camInit=true;fitAll(true)}
-  dirty=false}
-
-// ---------- routing: aisles behind each row, and gaps between desks to change rows ----------
-function blockers(z0,z1){const lo=Math.min(z0,z1),hi=Math.max(z0,z1),out=[];
-  Object.values(A).forEach(a=>{const half=(a.big?1.7:1.1)+.4,top=a.home.z-1.5,bot=a.home.z+1.3;if(bot>lo&&top<hi)out.push([a.home.x-half,a.home.x+half])});
-  if(lo<-11.5&&hi>-11.5){out.push([-7.3,-2.7]);out.push([2.7,7.3])}
-  return out}
-function route(from,dest,spot){
-  const zA=from.home.z+AISLE,zB=dest.home.z+AISLE,bl=blockers(zA,zB);
-  const cands=[spot.x,from.home.x,LIM.minX+1,LIM.maxX-1];Object.values(A).forEach(o=>cands.push(o.home.x+GAP,o.home.x-GAP));
-  let best=null;cands.forEach(x=>{if(x<LIM.minX+.5||x>LIM.maxX-.5||!bl.every(([a,b])=>x<a||x>b))return;const c=Math.abs(x-from.home.x)+Math.abs(x-spot.x);if(!best||c<best.c)best={x,c}});
-  const x=best?best.x:LIM.minX+1;
-  return smooth([{x:from.home.x,z:from.home.z},{x:from.home.x,z:zA},{x,z:zA},{x,z:zB},{x:spot.x,z:zB},{x:spot.x,z:spot.z}])}
-function smooth(pts){
-  const Pp=pts.filter((p,i)=>!i||Math.hypot(p.x-pts[i-1].x,p.z-pts[i-1].z)>.01);
-  const keep=[Pp[0]];for(let i=1;i<Pp.length-1;i++){const a=keep[keep.length-1],b=Pp[i],c=Pp[i+1];if(Math.abs((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x))>1e-4)keep.push(b)}if(Pp.length>1)keep.push(Pp[Pp.length-1]);
-  if(keep.length<3)return keep;const out=[keep[0]];
-  for(let i=1;i<keep.length-1;i++){const p0=keep[i-1],p1=keep[i],p2=keep[i+1],l1=Math.hypot(p1.x-p0.x,p1.z-p0.z),l2=Math.hypot(p2.x-p1.x,p2.z-p1.z),r=Math.min(.8,l1/2,l2/2);
-    const a={x:p1.x+(p0.x-p1.x)/l1*r,z:p1.z+(p0.z-p1.z)/l1*r},b={x:p1.x+(p2.x-p1.x)/l2*r,z:p1.z+(p2.z-p1.z)/l2*r};
-    for(let k=0;k<=6;k++){const u=k/6,v=1-u;out.push({x:v*v*a.x+2*u*v*p1.x+u*u*b.x,z:v*v*a.z+2*u*v*p1.z+u*u*b.z})}}
-  out.push(keep[keep.length-1]);return out}
-function mkPath(pts){const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z));return{pts,L,len:L[L.length-1],s:0}}
-function at(path,s){const L=path.L;let i=1;while(i<L.length-1&&L[i]<s)i++;const f=(s-L[i-1])/Math.max(L[i]-L[i-1],1e-6),a=path.pts[i-1],b=path.pts[i];return{x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,dx:b.x-a.x,dz:b.z-a.z}}
-
-// ---------- jobs ----------
-let speedK=1;const SPEED=4.2;
-function enqueue(id,job){const a=A[res(id)];if(!a)return;a.queue.push(job);if(!a.busy)next(a)}
-function next(a){const j=a.queue.shift();if(!j){a.busy=false;return}a.busy=true;j(a,()=>next(a))}
-function walk(a,pts,done){if(a.dropped)return;a.seated=false;a.path=mkPath(pts);a.onArrive=done}
-const wait=(ms,f)=>setTimeout(f,ms/speedK);
-function bubble(a,kind,who,text,ms){if(a.bub)a.bub.remove();const b=document.createElement("div");b.className="bub";b.style.setProperty("--c",COL[kind]);
-  const body=(text||"").replace(/\s+/g," ");b.innerHTML="<b>"+esc(who)+"</b>"+esc(body.slice(0,160))+(body.length>160?"…":"");$("ov").appendChild(b);a.bub=b;
-  setTimeout(()=>{if(a.bub===b){b.style.opacity=0;setTimeout(()=>b.remove(),300);a.bub=null}},ms/speedK)}
-let focusOn=null;
-function visit(e){
-  const fromId=res(e.from),toId=res(e.to),kind=e.kind,walker=kind==="user"?"user":fromId;
-  if(dirty)layout();
-  if(!A[walker]||!A[toId]||walker===toId)return;
-  enqueue(walker,(a,done)=>{const d=A[toId];a.revealed=true;a.grp.userData.paper.visible=true;focusOn=a;
-    const spot={x:d.home.x+(d.big?2.05:1.5),z:d.home.z+.25},line=label(walker)+" "+t(VERB[kind])+" "+label(toId);
-    caption(line,e.text);
-    const go=()=>{a.face=d;bubble(a,kind,line,e.text,4800);if(kind==="launch")d.revealed=true;
-      wait(3600,()=>{a.grp.userData.paper.visible=false;a.face=null;
-        walk(a,route(a,d,spot).reverse(),()=>{a.seated=true;done()})})};
-    if(O.reducedMotion()){a.pos.set(spot.x,0,spot.z);a.seated=false;go();return}
-    walk(a,route(a,d,spot),go)})}
-function caption(line,text){const c=$("caption");c.innerHTML=esc(line)+(text?`<small>${esc(text.replace(/\s+/g," ").slice(0,140))}${text.length>140?"…":""}</small>`:"")}
-
-// ---------- camera: drag rotates, wheel/pinch zooms, keys too ----------
-const target=new THREE.Vector3(),goal={target:new THREE.Vector3(),dist:30,yaw:0,pitch:1.2};let dist=30,yaw=0,pitch=1.2;
-const ptrs=new Map();let drag=null,pinch=0;
-cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});drag={moved:0};if(ptrs.size===2){const[p,q]=[...ptrs.values()];pinch=Math.hypot(p.x-q.x,p.y-q.y)}});
-cv.addEventListener("pointermove",e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);
-  if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)goal.dist=clampD(goal.dist*pinch/d);pinch=d;return}
-  goal.yaw-=dx*.005;goal.pitch=Math.min(1.45,Math.max(.25,goal.pitch+dy*.004))});
-const up=e=>{if(drag&&drag.moved<6&&ptrs.size===1)pick(e);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=0;if(!ptrs.size)drag=null};
-cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
-const clampD=d=>Math.min(160,Math.max(6,d));
-cv.addEventListener("wheel",e=>{e.preventDefault();goal.dist=clampD(goal.dist*(1+e.deltaY*.001))},{passive:false});
-addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;const k=e.key;
-  if(k==="ArrowLeft")goal.yaw+=.15;else if(k==="ArrowRight")goal.yaw-=.15;else if(k==="ArrowUp")goal.pitch=Math.min(1.45,goal.pitch+.08);else if(k==="ArrowDown")goal.pitch=Math.max(.25,goal.pitch-.08);
-  else if(k==="+"||k==="=")goal.dist=clampD(goal.dist*.9);else if(k==="-")goal.dist=clampD(goal.dist*1.1);else if(k==="f")fitAll();else if(k==="p")togglePresent();else if(k==="r")toggleReplay();
-  else if(k==="Escape"){if(present)togglePresent();else closeInfo()}else return;e.preventDefault()});
-function resize(){R.setSize(innerWidth,innerHeight,false);CAM.aspect=innerWidth/innerHeight;CAM.updateProjectionMatrix()}addEventListener("resize",resize);resize();
-function fitAll(now){const w=LIM.maxX-LIM.minX,d=LIM.maxZ-LIM.minZ,tn=Math.tan(CAM.fov*Math.PI/360);
-  // Portrait screens look along the room's long side, so the office fills the height instead of a thin band.
-  const turn=CAM.aspect<1&&w>d,sw=turn?d:w,sd=turn?w:d;
-  // Frame the free band between the toolbar and the event feed rather than the whole canvas.
-  const H=innerHeight,top=Math.min(H*.3,document.querySelector("header").getBoundingClientRect().bottom),fb=$("feed").getBoundingClientRect(),
-    bottom=fb.height&&fb.width>innerWidth*.7?Math.max(H*.6,fb.top):H,frac=(bottom-top)/H;
-  goal.yaw=turn?-Math.PI/2:0;goal.pitch=1.12;goal.dist=Math.max(sw/(2*tn*CAM.aspect),sd/(2*tn*frac))*1.02+4;
-  const shift=(H/2-(top+bottom)/2)*2*goal.dist*tn/H/Math.sin(goal.pitch);
-  goal.target.set((LIM.minX+LIM.maxX)/2+Math.sin(goal.yaw)*shift,0,(LIM.minZ+LIM.maxZ)/2+1+Math.cos(goal.yaw)*shift);
-  if(now===true){target.copy(goal.target);dist=goal.dist;yaw=goal.yaw;pitch=goal.pitch}}
-const ray=new THREE.Raycaster();
-function pick(e){ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:-e.clientY/innerHeight*2+1},CAM);
-  let best=null;Object.values(A).forEach(a=>{if(!a.grp.visible)return;const h=ray.intersectObject(a.grp,true)[0];if(h&&(!best||h.distance<best.d))best={a,d:h.distance}});
-  if(best)showInfo(best.a.id)}
-
-// ---------- details ----------
-function showInfo(id){selected=id;const n=M.N[id]||{};$("info").hidden=false;$("it").textContent=label(id);
-  $("is").textContent=id==="user"?t("You"):[n.kind==="subagent"?t("sub-agent"):"",n.title&&n.title!==label(id)?n.title:"",t(O.STATE_TXT[stateOf(id)]||"")].filter(Boolean).join(" · ");
-  const last=[...M.EV].reverse().find(e=>res(e.from)===id&&e.kind==="report")||[...M.EV].reverse().find(e=>res(e.to)===id||res(e.from)===id);
-  $("ir").textContent=last?t("Last exchange")+": "+last.text.slice(0,900):t("No exchange yet.");
-  $("io").hidden=!O.isSession(id)}
-function closeInfo(){$("info").hidden=true;selected=null}
-$("ix").onclick=closeInfo;$("io").onclick=()=>O.openSession(selected,"");
-
-// ---------- frame loop ----------
-const clock=new THREE.Clock(),tmp=new THREE.Vector3();const lerp=(a,b,k)=>a+(b-a)*k;
-const angLerp=(a,b,k)=>{let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+d*k};
-let orbit=0;themeScene();
-function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.3);if(dirty&&M.root)layout();
-  // camera eases toward its goal; presentation mode follows whoever is walking
-  if(present){orbit+=dt*.05;goal.yaw=Math.sin(orbit)*.45;if(focusOn&&focusOn.path){goal.target.set(focusOn.pos.x,0,focusOn.pos.z);goal.dist=Math.min(goal.dist,28);goal.pitch=.95}}
-  const k=1-Math.pow(.002,dt);target.lerp(goal.target,k);dist=lerp(dist,goal.dist,k);yaw=angLerp(yaw,goal.yaw,k);pitch=lerp(pitch,goal.pitch,k);
-  CAM.position.set(target.x+dist*Math.cos(pitch)*Math.sin(yaw),dist*Math.sin(pitch),target.z+dist*Math.cos(pitch)*Math.cos(yaw));CAM.lookAt(target);
-  Object.values(A).forEach(a=>{a.t+=dt;const u=a.grp.userData,s=stateOf(a.id),special=a.id==="user"||a.id===M.root;
-    const shown=a.revealed&&(s!=="proposed"||a.busy);a.grp.visible=shown;a.desk.visible=a.revealed||!replay.on;a.lab.dataset.v=shown?1:0;
-    u.bang.visible=s==="needs"&&!special;u.bang.position.y=2.3+Math.sin(a.t*5)*.08;
-    if(!special)u.sh.color.lerp(tmpC.setHex(SHIRT[s]||SHIRT.idle),Math.min(1,dt*4));
-    a.desk.userData.glow.material.color.setHex(s==="working"?(Math.sin(a.t*3)>0?0x7cd4fd:0x53b1fd):s==="needs"?0xfda29b:0x334155);
-    // stand up before walking, sit down after
-    const wantSit=a.seated&&!a.path;a.sitB=lerp(a.sitB,wantSit?1:0,Math.min(1,dt*7));
-    let walking=false;
-    if(a.path&&a.sitB<.25){walking=true;const p=a.path,v=SPEED*speedK*Math.min(1,(p.s+.25)/1.0,(p.len-p.s+.25)/1.0);p.s=Math.min(p.len,p.s+v*dt);
-      const q=at(p,p.s);a.pos.set(q.x,0,q.z);if(Math.hypot(q.dx,q.dz)>1e-4)a.yaw=angLerp(a.yaw,Math.atan2(q.dx,q.dz),Math.min(1,dt*10));
-      if(p.s>=p.len){a.path=null;const f=a.onArrive;a.onArrive=null;if(f)f()}}
-    if(a.face&&!a.path)a.yaw=angLerp(a.yaw,Math.atan2(a.face.pos.x-a.pos.x,a.face.pos.z-a.pos.z),Math.min(1,dt*8));
-    if(wantSit&&a.sitB>.5){a.pos.x=lerp(a.pos.x,a.home.x,Math.min(1,dt*8));a.pos.z=lerp(a.pos.z,a.home.z,Math.min(1,dt*8));a.yaw=angLerp(a.yaw,Math.PI,Math.min(1,dt*8))}
-    const sw=walking?Math.sin(a.t*9)*.55:0,sb=a.sitB,typing=s==="working"&&sb>.9;
-    u.lL.rotation.x=lerp(sw,-1.5,sb);u.lR.rotation.x=lerp(-sw,-1.5,sb);
-    const arm=typing?-1.1:-.9;u.aL.rotation.x=lerp(-sw*.8,arm+(typing?Math.sin(a.t*14)*.12:0),sb);u.aR.rotation.x=lerp(sw*.8,arm+(typing?Math.cos(a.t*14)*.12:0),sb);
-    if(u.paper.visible){u.aR.rotation.x=-1.2;u.aL.rotation.x=-1.2}
-    u.body.position.y=lerp(walking?Math.abs(Math.sin(a.t*9))*.05:0,-.42,sb);
-    a.grp.position.set(a.pos.x,0,a.pos.z+.05*sb);a.grp.rotation.y=a.yaw;
-    const head=tmp.copy(a.grp.position);head.y=2.45;head.project(CAM);const vis=head.z<1&&shown;
-    const X=(head.x+1)/2*innerWidth,Y=(1-head.y)/2*innerHeight;
-    a.lab.style.display=vis?"block":"none";
-    if(vis){const n=M.N[a.id];const full=label(a.id),txt=dist>45&&n&&n.num?String(n.num):full.length>22?full.slice(0,21)+"…":full;if(a.lab.textContent!==txt)a.lab.textContent=txt;
-      a.lab.className="lbl "+(s==="needs"&&!special?"needs":s==="working"&&!special?"work":"");a.lab.style.transform=`translate(${X}px,${Y}px) translate(-50%,-100%)`}
-    if(a.bub){a.bub.style.display=vis?"block":"none";a.bub.style.transform=`translate(${X}px,${Y-26}px) translate(-50%,-100%)`}});
-  R.render(S,CAM)}
-const tmpC=new THREE.Color();tick();
-
-// ---------- feed, roster ----------
-const ICON={working:"🔵",needs:"🔴",done:"✅",idle:"⏸",proposed:"○"};
-let rKey="";function roster(){const rows=O.shown().sort((a,b)=>a.id===M.root?-1:b.id===M.root?1:(a.num||99)-(b.num||99));
-  const html=rows.map(n=>`<li><button type="button" data-id="${esc(n.id)}">${esc(label(n.id))} <i>${ICON[stateOf(n.id)]} ${t(O.STATE_TXT[stateOf(n.id)])}</i></button></li>`).join("");
-  if(html!==rKey){rKey=html;$("roster").innerHTML=html}}
-setInterval(roster,2000);
-$("roster").onclick=e=>{const d=e.target.closest("[data-id]");if(!d)return;showInfo(d.dataset.id);const a=A[d.dataset.id];if(a){goal.target.set(a.home.x,0,a.home.z);goal.dist=Math.min(goal.dist,22)}};
-function feed(e){const d=document.createElement("li");
-  d.innerHTML=`<span class="k" style="background:${COL[e.kind]}" aria-hidden="true"></span><b>${esc(label(e.kind==="user"?"user":e.from))}</b> ${t(VERB[e.kind])} <b>${esc(label(e.to))}</b><span class="t">${esc((e.text||"").slice(0,240))}</span>`;
-  $("feed").prepend(d);while($("feed").children.length>40)$("feed").lastChild.remove()}
-
-// ---------- replay: the whole history in chronological order ----------
-const SPEEDS=[1,2,4,8];
-function toggleReplay(){replay.on?stopReplay():startReplay(0)}
-function startReplay(from){clearTimeout(replay.timer);replay.on=true;replay.paused=false;$("replay").setAttribute("aria-pressed","true");$("bar").classList.add("on");
-  replay.list=M.EV.filter(e=>VERB[e.kind]).slice().sort((a,b)=>(a.ts||"")<(b.ts||"")?-1:(a.ts||"")>(b.ts||"")?1:a.seq-b.seq);
-  $("rs").max=Math.max(0,replay.list.length-1);
-  // reset everyone to their desk; people launched before `from` are already hired
-  const hired=new Set(["user",M.root]);replay.list.slice(0,from).forEach(e=>{if(e.kind==="launch")hired.add(res(e.to))});
-  const launched=new Set(replay.list.filter(e=>e.kind==="launch").map(e=>res(e.to)));
-  Object.values(A).forEach(a=>{a.queue=[];a.busy=false;a.path=null;a.onArrive=null;a.face=null;a.seated=true;a.pos.set(a.home.x,0,a.home.z);a.grp.userData.paper.visible=false;if(a.bub){a.bub.remove();a.bub=null}
-    a.revealed=hired.has(a.id)||!launched.has(a.id)});
-  replay.i=from;playNext()}
-function playNext(){if(!replay.on||replay.paused)return;if(replay.i>=replay.list.length){replay.timer=setTimeout(stopReplay,4000/speedK);return}
-  const e=replay.list[replay.i],n=replay.list[replay.i+1],w=A[e.kind==="user"?"user":res(e.from)];
-  if(w&&w.busy&&(replay.waited=(replay.waited||0)+1)<60){replay.timer=setTimeout(playNext,200);return}replay.waited=0;$("rs").value=replay.i;$("rt").textContent=O.fmt(e.ts);
-  visit(e);feed(e);replay.i++;
-  const gap=n&&e.ts&&n.ts?(new Date(n.ts)-new Date(e.ts))/1000:1;replay.timer=setTimeout(playNext,Math.min(2600,Math.max(900,gap*1000))/speedK)}
-function stopReplay(){clearTimeout(replay.timer);replay.on=false;$("replay").setAttribute("aria-pressed","false");$("bar").classList.remove("on");Object.values(A).forEach(a=>a.revealed=true)}
-$("replay").onclick=toggleReplay;
-$("rp").onclick=()=>{replay.paused=!replay.paused;$("rp").textContent=replay.paused?"▶":"⏸";if(!replay.paused)playNext();else clearTimeout(replay.timer)};
-$("rs").oninput=()=>startReplay(+$("rs").value);
-$("rspd").onclick=()=>{speedK=SPEEDS[(SPEEDS.indexOf(speedK)+1)%SPEEDS.length];$("rspd").textContent=speedK+"×"};
-
-// ---------- presentation ----------
-function togglePresent(){present=!present;document.body.classList.toggle("present",present);if(!present){fitAll();focusOn=null}else{closeInfo();caption(t("Agents office"),"")}
-  if(present&&document.documentElement.requestFullscreen&&!P.has("capture"))document.documentElement.requestFullscreen().catch(()=>{});else if(!present&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
-$("present").onclick=togglePresent;$("exit").onclick=togglePresent;$("fit").onclick=()=>fitAll();
-setInterval(()=>{if(present&&focusOn&&!focusOn.path&&!focusOn.busy){focusOn=null;fitAll();goal.yaw=Math.sin(orbit)*.45}},1500);
-
-function handle(e){
-  if(e.kind==="node"){const n=M.N[e.node.id];if(n)dirty=true;if(selected===e.node.id)showInfo(e.node.id);return}
-  if(e.kind==="alias"){dropActor(e.from);dirty=true;return}
-  if(!VERB[e.kind])return;
-  M.EV.push(e);if(!replay.on)feed(e);if(loaded&&!replay.on)visit(e)}
-O.connect({event:handle,status:on=>{$("live").className="pill"+(on?" on":"");$("live").lastChild.textContent=t(on?"live":"reconnecting…")}});
-if(+P.get("speed")>0){speedK=+P.get("speed");$("rspd").textContent=speedK+"×"}
-setTimeout(()=>{loaded=true;roster();if(P.has("present"))togglePresent();if(P.has("replay"))startReplay(0)},1500);
-</script>
+<script src="/office/kit.js"></script>
+<script src="/office/landscape.js"></script>
+<script src="/office/floorplan.js"></script>
+<script src="/office/room.js"></script>
+<script src="/office/people.js"></script>
+<script src="/office/stage.js"></script>
+<script src="/office/team.js"></script>
+<script src="/office/office.js"></script>
 </body>
 </html>

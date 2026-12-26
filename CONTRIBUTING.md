@@ -1,6 +1,6 @@
 # Contributing to orchestra-live
 
-Thanks for your interest. The project is small on purpose: one Python file using only the standard library, two HTML pages, and tests that run in about a second.
+Thanks for your interest. The project is small on purpose: one Python file using only the standard library, two web pages without a build step, and tests that run in about a second.
 
 ## Get started
 

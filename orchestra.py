@@ -323,6 +323,8 @@ class Tracker:
                 self.meta = self.desktop.load()
             if self.root is None:
                 self._choose_root()
+            elif self.mode == "cli":
+                self._adopt_desktop_root()
             if self.mode == "desktop":
                 self._follow_desktop()
             self._scan_briefs()
@@ -349,6 +351,23 @@ class Tracker:
             self.root = os.path.basename(path)[:-6]
             self.files[path] = self.root
             self.node(self.root, title="Root session", name="root")
+
+    def _adopt_desktop_root(self):
+        """The desktop file of a session can appear after its transcript. Until then the root only has its
+        transcript id, and messages sent to its desktop id would point at an unknown session."""
+        rid = next((m["id"] for m in self.meta.values() if m["cli"] == self.root), None)
+        if not rid or rid == self.root:
+            return
+        old, self.mode, self.root = self.root, "desktop", rid
+        self.alias[old] = rid
+        self.files = {p: rid if i == old else i for p, i in self.files.items()}
+        was = self.nodes.pop(old, {})
+        self.nodes.pop(rid, None)
+        for n in self.nodes.values():
+            if n["parent"] == old:
+                n["parent"] = rid
+        self.node(rid, title=self.meta[rid]["title"] or was.get("title") or "Root session", name="root")
+        self.hub.emit({"kind": "alias", "from": old, "to": rid})
 
     def _follow_desktop(self):
         tracked = {self.res(i) for i in self.nodes}
@@ -635,11 +654,17 @@ def open_session(sid, text):
     return {"opened": opened, "copied": copied}
 
 
+OFFICE_MODULES = ("kit", "landscape", "floorplan", "room", "people", "stage", "team", "office")
+
+
 def make_handler(tr, token, port_ref, opener=open_session):
     pages = {"/": "index.html", "/index.html": "index.html", "/office": "office.html", "/office.html": "office.html"}
     static = {"/vendor/three.min.js": ("vendor/three.min.js", "text/javascript; charset=utf-8"),
               "/common.js": ("common.js", "text/javascript; charset=utf-8"),
               "/favicon.svg": ("favicon.svg", "image/svg+xml")}
+    # The office view, in load order. An explicit list: the URL never becomes a file path.
+    for name in OFFICE_MODULES:
+        static[f"/office/{name}.js"] = (f"office/{name}.js", "text/javascript; charset=utf-8")
 
     class H(BaseHTTPRequestHandler):
         server_version = "orchestra-live/" + __version__
